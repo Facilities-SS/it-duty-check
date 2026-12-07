@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ติดตามผลตรวจเวรวันหยุด</title>
-<meta name="theme-color" content="#4f63d2">
+<title>ระบบติดตามผลตรวจเวรวันหยุด · บริษัท ไอ-เทล คอร์ปอเรชั่น จำกัด (มหาชน)</title>
+<meta name="theme-color" content="#1e3a5f">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
@@ -22,310 +22,1352 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <style>
-  :root{--ink:#3b2f4a;--paper:#fff7fb;--card:#fff;--line:#f0e1f0;--muted:#8a7a99;--brand:#7c3aed;--wait:#d97706;--prog:#0284c7;--done:#059669;--bad:#e11d48;--okbar:#cbd5e1}
-  @media (prefers-color-scheme:dark){:root{--ink:#f3e8ff;--paper:#1b1626;--card:#251d33;--line:#3a2f4f;--muted:#b9a8d0;--brand:#c4b5fd;--okbar:#475569}}
-  body{font-family:'IBM Plex Sans Thai',sans-serif;background:var(--paper);color:var(--ink)}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:10px}
-  .inp{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:.4rem .6rem;min-height:2.5rem;width:100%}
-  .btn{background:var(--brand);color:#fff;border-radius:6px;padding:.5rem .9rem;font-weight:600;min-height:2.5rem}
-  @media (prefers-color-scheme:dark){.btn{color:#0e181c}}
-  .btn2{border:1px solid var(--line);border-radius:6px;padding:.35rem .75rem;min-height:2.5rem;background:var(--card)}
-  .inp:focus-visible,button:focus-visible,label:focus-within{outline:2px solid var(--brand);outline-offset:1px}
-  .pill{border-radius:999px;padding:.1rem .6rem;font-size:.78rem;font-weight:600;color:#fff;white-space:nowrap}
-  .tab{padding:.7rem 1rem;white-space:nowrap}.tab[aria-selected=true]{border-bottom:3px solid var(--brand);font-weight:700;color:var(--brand)}
-  .photo{aspect-ratio:1/1;overflow:hidden;border-radius:8px;border:1px solid var(--line);background:var(--line)}
-  .photo img{width:100%;height:100%;object-fit:cover;display:block}
-  .seg button{flex:1;padding:.4rem .2rem;font-size:.8rem;border:1px solid var(--line);background:var(--card);min-height:2.5rem}
-  .seg button:first-child{border-radius:6px 0 0 6px}.seg button:last-child{border-radius:0 6px 6px 0}
-  .seg button[aria-pressed=true]{color:#fff;font-weight:700}
-  .bar{height:.6rem;border-radius:4px;background:var(--line);overflow:hidden}.bar>i{display:block;height:100%;background:var(--bad)}
-  dialog::backdrop{background:rgba(0,0,0,.82)}
-  .lb{background:transparent;max-width:100vw;max-height:100vh;width:100vw;height:100dvh;border:0;padding:0}
-  #drop.over{border-color:var(--brand)}
-  .btn,.btn2,.seg button,.tab{transition:transform .12s ease,box-shadow .18s ease,background-color .18s ease,filter .18s ease}
-  .btn:hover{filter:brightness(1.1);box-shadow:0 4px 12px rgba(37,99,235,.3);transform:translateY(-1px)}
-  .btn2:hover:not(:disabled),.seg button:hover{background:color-mix(in srgb,var(--brand) 10%,var(--card));transform:translateY(-1px)}
-  .btn:active,.btn2:active,.seg button:active{transform:scale(.96)}
-  .card{transition:box-shadow .2s ease;box-shadow:0 1px 2px rgba(15,23,42,.05)}.card:hover{box-shadow:0 6px 18px rgba(15,23,42,.09)}
-  .photo img{transition:transform .25s ease}.photo:hover img{transform:scale(1.08)}
-  .inp{transition:border-color .15s,box-shadow .15s}.inp:focus{border-color:var(--brand);box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 25%,transparent)}
-  .inp[readonly]{background:color-mix(in srgb,var(--line) 35%,var(--card))}
-  button:disabled{opacity:.45;cursor:not-allowed}
-  @keyframes pop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-  @keyframes flash{0%{box-shadow:0 0 0 0 rgba(5,150,105,.6)}100%{box-shadow:0 0 0 14px rgba(5,150,105,0)}}
-  #view.anim .card{animation:pop .3s ease both}.flash{animation:flash .9s ease-out}#toast{animation:pop .2s ease}
-  .dz-over{background:color-mix(in srgb,var(--brand) 14%,transparent)}
-  @media (prefers-color-scheme:reduce){*{animation:none!important;transition:none!important}}
-  .rep{background:#fff;color:#0f172a;font-family:'IBM Plex Sans Thai',sans-serif;font-size:12px;line-height:1.45}
-  .rep h1{font-size:20px;font-weight:700}.rep h2{font-size:14px;font-weight:700;margin:6px 0 4px;color:#1e3a8a}
-  .rep .kp{display:inline-block;width:23.5%;margin:0 1% 8px 0;padding:8px;border:1px solid #cbd5e1;border-radius:8px;vertical-align:top}.rep .kp b{display:block;font-size:20px}
-  .rep table{width:100%;border-collapse:collapse;margin-bottom:8px}.rep td,.rep th{border:1px solid #cbd5e1;padding:3px 6px;text-align:left}.rep th{background:#eff6ff}
-  .rep .it{border:1px solid #cbd5e1;border-radius:8px;padding:8px;margin-bottom:8px}
-  .rep .ph{display:inline-block;width:92px;height:70px;margin:2px;border:1px solid #cbd5e1;border-radius:4px;object-fit:cover;vertical-align:top;font-size:10px;color:#64748b;overflow:hidden}
-  .card{border-radius:14px;box-shadow:0 1px 3px rgba(15,23,42,.07),0 1px 2px rgba(15,23,42,.04)}
-  textarea.inp{line-height:1.5}.seg button{font-size:.82rem}
-  .rep{font-size:11px;line-height:1.35}.rep h1{font-size:18px}.rep h2{font-size:12px;margin:2px 0 3px}
-  .rep .kp{width:11.6%;margin:0 .7% 4px 0;padding:5px 6px;font-size:9px;border-radius:6px}.rep .kp b{font-size:15px}
-  .rep table{font-size:10px;margin-bottom:4px}.rep td,.rep th{padding:1px 4px}
-  .rep .it{padding:5px 7px;margin-bottom:6px;border-radius:6px}.rep .ph{width:54px;height:40px;margin:1px}
-  body{background:radial-gradient(900px 380px at 8% -5%,#ffe4f1 0,transparent 60%),radial-gradient(800px 360px at 95% 0,#e0e7ff 0,transparent 55%),var(--paper)}
-  @media (prefers-color-scheme:dark){body{background:var(--paper)}}
-  .card{border-radius:18px}.inp,.btn2,.btn{border-radius:12px}
-  .btn{background:linear-gradient(135deg,#8b5cf6,#ec4899);color:#fff}.btn:hover{box-shadow:0 6px 16px rgba(139,92,246,.35)}
-  @media (prefers-color-scheme:dark){.btn{color:#fff}}
-  .tab{border-radius:999px;margin:.35rem .1rem}.tab[aria-selected=true]{border-bottom:0;background:color-mix(in srgb,var(--brand) 14%,transparent)}
-  .pill{box-shadow:none}
-  /* ---- สัตว์เลี้ยงทำความสะอาด ---- */
-  .stage{position:relative;height:172px;border-radius:22px;overflow:hidden;background:linear-gradient(#dbeafe 0%,#fce7f3 78%);border:1px solid var(--line);box-shadow:0 4px 14px rgba(124,58,237,.12)}
-  .stage .cap{position:absolute;left:12px;top:10px;z-index:4;font-weight:700;font-size:.82rem;color:#5b3a7e;background:rgba(255,255,255,.72);padding:.15rem .75rem;border-radius:999px}
-  .stage .floor{position:absolute;left:0;right:0;bottom:0;height:36px;background:repeating-linear-gradient(90deg,#fde68a 0 40px,#fcd9a0 40px 80px);border-top:3px solid #f5c26b}
-  .stage .cloud{position:absolute;height:16px;width:56px;border-radius:999px;background:#fff;opacity:.85;animation:drift 46s linear infinite}
-  .stage .cloud::after{content:"";position:absolute;left:12px;top:-9px;width:26px;height:20px;border-radius:50%;background:#fff}
-  @keyframes drift{from{left:-12%}to{left:108%}}
-  .stage .web{position:absolute;right:6px;top:0;width:86px;height:86px;z-index:1;animation:webfade 22s ease-in-out -10s infinite}
-  @keyframes webfade{0%,26%{opacity:1}40%,78%{opacity:.1}96%,100%{opacity:1}}
-  .stage .sp{position:absolute;z-index:1;animation:twinkle 2.6s ease-in-out infinite}
-  @keyframes twinkle{0%,100%{opacity:.15;transform:scale(.6)}50%{opacity:1;transform:scale(1.1)}}
-  .cat{position:absolute;bottom:24px;width:84px;height:76px;z-index:2;left:var(--x0);animation:walk var(--d) ease-in-out var(--dl) infinite}
-  .cat .flip{position:relative;width:100%;height:100%;transform:scaleX(var(--f0));animation:flip var(--d) linear var(--dl) infinite}
-  @keyframes walk{0%{left:var(--x0)}28%,54%{left:var(--x1)}82%,100%{left:var(--x0)}}
-  @keyframes flip{0%,54%{transform:scaleX(var(--f0))}54.2%,99.8%{transform:scaleX(var(--f1))}100%{transform:scaleX(var(--f0))}}
-  .catsvg{width:100%;height:100%;overflow:visible;animation:bob .7s ease-in-out infinite alternate}
-  @keyframes bob{from{transform:translateY(0)}to{transform:translateY(-3px)}}
-  .tail{transform-box:fill-box;transform-origin:100% 100%;animation:wag 1s ease-in-out infinite alternate}
-  @keyframes wag{from{transform:rotate(-10deg)}to{transform:rotate(14deg)}}
-  .leg{animation:stepl .35s ease-in-out infinite alternate}.leg.l2{animation-delay:.17s}
-  @keyframes stepl{from{transform:translateY(0)}to{transform:translateY(-3px)}}
-  .tool{position:absolute;width:48px;height:64px;left:62%;bottom:-8px;overflow:visible}
-  .tool.mop{animation:mop var(--d) ease-in-out var(--dl) infinite}
-  .tool.broom{transform-origin:70% 0;animation:broom var(--d) ease-in-out var(--dl) infinite}
-  .tool.duster{bottom:26px;transform-origin:50% 100%;animation:duster var(--d) ease-in-out var(--dl) infinite}
-  /* ---- รายงาน PDF ---- */
-  .rep{font-size:11px;line-height:1.6;color:#0f172a;letter-spacing:0}.rep *{box-sizing:border-box}
-  .rep .hd{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;border-bottom:3px solid #2563eb;padding-bottom:5px;margin-bottom:7px}
-  .rep h1{font-size:19px;line-height:1.4;margin:0}.rep h2{font-size:12.5px;line-height:1.5;margin:0 0 4px;padding-bottom:2px;border-bottom:2px solid #bfdbfe;color:#1e3a8a}
-  .rep .im{color:#64748b;line-height:1.5}.rep .ln{margin-top:3px;line-height:1.55}
-  .rep .kpis{display:flex;gap:6px;margin:0 0 6px}
-  .rep .kp{flex:1 1 0;min-width:0;width:auto;margin:0;padding:6px 7px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc;font-size:9.5px;line-height:1.4}
-  .rep .kp b{display:block;font-size:17px;line-height:1.35}
-  .rep table{width:100%;border-collapse:separate;border-spacing:0;border:1px solid #94a3b8;border-radius:6px;overflow:hidden;font-size:10.5px;margin:0}
-  .rep th,.rep td{padding:3px 6px;line-height:1.5;border:0;border-bottom:1px solid #cbd5e1;border-right:1px solid #e2e8f0;text-align:left;vertical-align:middle}
-  .rep th:last-child,.rep td:last-child{border-right:0}.rep tr:last-child td{border-bottom:0}.rep th{background:#dbeafe;font-weight:700}
-  .rep .it{border:1px solid #94a3b8;border-radius:8px;padding:6px 8px;margin:0 0 6px;background:#fff}
-  .rep .ih{display:flex;justify-content:space-between;align-items:baseline;gap:8px;line-height:1.5}
-  .rep .pg{display:flex;flex-wrap:wrap;align-items:center;gap:3px;margin-top:3px}.rep .pg b{font-size:9.5px;color:#64748b;margin-right:2px;min-width:22px}
-  .rep .ph{display:flex;align-items:center;justify-content:center;flex:none;width:56px;height:42px;margin:0;object-fit:cover;border:1px solid #94a3b8;border-radius:4px;font-size:9px;color:#64748b;text-align:center;background:#f1f5f9}
-  /* ---- ตัวแปรธีม ---- */
-  :root{--hdr:linear-gradient(120deg,#dbe4ff,#e9e3ff 60%,#f6e6f0);--hdrfg:#27304f;--btn:linear-gradient(135deg,#8b5cf6,#ec4899);--sky:linear-gradient(#dbeafe 0%,#fce7f3 78%);--fl1:#fde68a;--fl2:#fcd9a0;--fl3:#f5c26b}
-  html[data-fest=xmas]{--hdr:linear-gradient(120deg,#fecaca,#bbf7d0 55%,#fef3c7);--hdrfg:#14532d;--btn:linear-gradient(135deg,#dc2626,#15803d);--brand:#b91c1c;--sky:linear-gradient(#bfdbfe,#e0f2fe 72%);--fl1:#fff;--fl2:#e0f2fe;--fl3:#bae6fd}
-  html[data-fest=newyear]{--hdr:linear-gradient(120deg,#c7d2fe,#fde68a 55%,#fbcfe8);--hdrfg:#312e81;--btn:linear-gradient(135deg,#6366f1,#f59e0b);--brand:#6366f1;--sky:linear-gradient(#1e1b4b,#4c1d95 70%,#9d174d);--fl1:#312e81;--fl2:#3730a3;--fl3:#818cf8}
-  html[data-fest=cny]{--hdr:linear-gradient(120deg,#fecaca,#fde68a 60%,#fed7aa);--hdrfg:#7f1d1d;--btn:linear-gradient(135deg,#dc2626,#f59e0b);--brand:#b91c1c;--sky:linear-gradient(#fee2e2,#fef3c7 75%);--fl1:#fca5a5;--fl2:#fecaca;--fl3:#f59e0b}
-  html[data-fest=songkran]{--hdr:linear-gradient(120deg,#a5f3fc,#fde68a 60%,#fbcfe8);--hdrfg:#0c4a6e;--btn:linear-gradient(135deg,#0ea5e9,#f59e0b);--brand:#0284c7;--sky:linear-gradient(#7dd3fc,#e0f2fe 75%);--fl1:#bae6fd;--fl2:#7dd3fc;--fl3:#38bdf8}
-  html[data-fest=buddhist]{--hdr:linear-gradient(120deg,#fef3c7,#fde68a 60%,#fff7ed);--hdrfg:#713f12;--btn:linear-gradient(135deg,#d97706,#f59e0b);--brand:#b45309;--sky:linear-gradient(#fffbeb,#fef3c7 75%);--fl1:#fde68a;--fl2:#fcd34d;--fl3:#f59e0b}
-  @media (prefers-color-scheme:dark){html[data-fest]{--brand:#fcd34d}}
-  .btn{background:var(--btn)}
-  html[data-fest=newyear] .stage .cap{background:rgba(30,27,75,.75);color:#fde68a}
-  .stage{overflow:visible;background:none;border:0;box-shadow:none;margin-bottom:48px}
-  .scene{position:absolute;inset:0;border-radius:24px;overflow:hidden;background:var(--sky);border:1px solid var(--line);box-shadow:0 8px 24px rgba(124,58,237,.14)}
-  .stage .floor{background:repeating-linear-gradient(90deg,var(--fl1) 0 40px,var(--fl2) 40px 80px);border-top-color:var(--fl3)}
-  .cat{z-index:5;pointer-events:none}
-  .themesel{position:absolute;right:100px;top:8px;z-index:6}.themesel select{width:auto;min-height:2rem;padding:.2rem 2rem .2rem .7rem;font-size:.78rem;border-radius:999px}
-  .cap{z-index:6}
-  .cos{display:none}
-  html[data-fest=xmas] .cos-xmas,html[data-fest=newyear] .cos-newyear,html[data-fest=cny] .cos-cny,html[data-fest=songkran] .cos-songkran,html[data-fest=buddhist] .cos-buddhist{display:inline}
-  .fx{display:none;position:absolute;inset:0;pointer-events:none}
-  html[data-fest=xmas] .fx-xmas,html[data-fest=newyear] .fx-newyear,html[data-fest=cny] .fx-cny,html[data-fest=songkran] .fx-songkran,html[data-fest=buddhist] .fx-buddhist{display:block}
-  .fall{position:absolute;top:-20px;animation:fall linear infinite;opacity:.9}
-  @keyframes fall{to{transform:translateY(190px) rotate(200deg)}}
-  .swing{position:absolute;top:0;transform-origin:50% 0;animation:swing 3.2s ease-in-out infinite alternate}
-  @keyframes swing{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
-  .rise{position:absolute;bottom:30px;animation:rise 9s ease-in-out infinite}
-  @keyframes rise{0%{transform:translateY(20px);opacity:0}30%,70%{opacity:1}100%{transform:translateY(-110px);opacity:0}}
-  .rp{position:absolute;top:0;display:flex;flex-direction:column;align-items:center;gap:1px;transform-origin:50% 0;animation:swing 3.6s ease-in-out infinite alternate}
-  .rp i{display:block;width:9px;height:9px;border-radius:50%;background:#facc15;box-shadow:0 0 0 2px #fde047 inset}
-  .rp b{display:block;width:2px;height:12px;background:#65a30d}
-  .glow{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 0,rgba(253,224,71,.45),transparent 65%)}
-  @media (max-width:560px){.stage{height:150px;margin-bottom:42px}.cat{width:64px;height:58px}.stage .web{width:60px;height:60px}.themesel{right:8px;top:44px}}
-  @keyframes roamB{0%{left:6%}18%{left:46%}30%{left:50%}48%{left:88%}62%{left:88%}78%{left:50%}86%{left:46%}100%{left:6%}}
-  @keyframes hopB{0%,18%{bottom:24px}22%{bottom:72px}27%,78%{bottom:-36px}82%{bottom:72px}86%,100%{bottom:24px}}
-  @keyframes flipB{0%,62%{transform:scaleX(1)}62.2%,99.8%{transform:scaleX(-1)}100%{transform:scaleX(1)}}
-  .cat.dogB{left:6%;animation:roamB 24s ease-in-out -3s infinite,hopB 24s ease-in-out -3s infinite}
-  .dogB .flip{animation:flipB 24s linear -3s infinite}.dogB .tool.broom{animation:broomB 24s ease-in-out -3s infinite}
-  .tool.spray{animation:spray var(--d) ease-in-out var(--dl) infinite}
-  article.card{border-radius:24px;box-shadow:0 10px 30px rgba(124,58,237,.08),0 2px 6px rgba(15,23,42,.05)}
-  .inp{border-radius:16px;padding:.65rem .9rem;box-shadow:inset 0 1px 2px rgba(15,23,42,.05)}
-  select.inp{appearance:none;padding-right:2.3rem;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%237c3aed' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right .85rem center}
-  .btn,.btn2{border-radius:14px}.btn:hover{transform:translateY(-1px) scale(1.03)}.btn:active,.btn2:active{transform:scale(.95)}.btn2:hover:not(:disabled){border-color:var(--brand)}
-  .btn-ok{background:linear-gradient(135deg,#34d399,#059669)!important;color:#fff}
-  .btn-edit{border-color:#f59e0b;color:#b45309}.btn-edit:hover:not(:disabled){background:color-mix(in srgb,#f59e0b 16%,var(--card))!important}
-  .btn-del{border-color:#fecdd3;color:var(--bad)}.btn-del:hover:not(:disabled){background:color-mix(in srgb,#e11d48 12%,var(--card))!important}
-  :root{--ink:#1e293b;--paper:#f5f7fb;--card:#fff;--line:#e3e8f0;--muted:#64748b;--brand:#4f63d2;--wait:#b7791f;--prog:#2b7bb9;--done:#2f855a;--bad:#c2415b;--hdr:linear-gradient(120deg,#dbe4ff,#e9e3ff 60%,#f6e6f0);--hdrfg:#27304f;--field:#f8fafc;--sky:linear-gradient(#e8eeff 0%,#f4f0fc 80%);--fl1:#efe6d6;--fl2:#e8dcc6;--fl3:#d9cbb0}
-  @media (prefers-color-scheme:dark){:root{--ink:#e2e8f0;--paper:#0f172a;--card:#1b2435;--line:#2e3a50;--muted:#94a3b8;--brand:#8da2fb;--field:#141c2c}}
-  body{background:var(--paper);font-size:15px}
-  .card{border-color:var(--line);box-shadow:0 1px 3px rgba(30,41,59,.06)}.card:hover{box-shadow:0 4px 14px rgba(30,41,59,.08)}
-  article.card{box-shadow:0 2px 8px rgba(30,41,59,.06)}
-  .inp{background:var(--field);border:1px solid var(--line);color:var(--ink);box-shadow:none}
-  .inp:focus{border-color:var(--brand);box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 18%,transparent);background:var(--card)}
-  .inp[readonly]{background:color-mix(in srgb,var(--line) 45%,var(--card))}
-  input[type=search].inp{padding-left:2.5rem;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-3.5-3.5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:.85rem center}
-  select.inp{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")}
-  .btn{background:var(--brand);color:#fff;box-shadow:0 1px 2px rgba(30,41,59,.15)}.btn:hover{filter:brightness(1.06);box-shadow:0 3px 10px color-mix(in srgb,var(--brand) 30%,transparent)}
-  @media (prefers-color-scheme:dark){.btn{color:#0f172a}}
-  .btn2{background:var(--card);border:1px solid var(--line);color:var(--ink)}.btn2:hover:not(:disabled){background:color-mix(in srgb,var(--brand) 8%,var(--card));border-color:color-mix(in srgb,var(--brand) 45%,var(--line))}
-  .btn-ok{background:var(--done)!important;color:#fff}
-  .btn-edit{border-color:color-mix(in srgb,var(--wait) 55%,var(--line));color:var(--wait)}.btn-edit:hover:not(:disabled){background:color-mix(in srgb,var(--wait) 12%,var(--card))!important}
-  .btn-del{border-color:color-mix(in srgb,var(--bad) 35%,var(--line));color:var(--bad)}.btn-del:hover:not(:disabled){background:color-mix(in srgb,var(--bad) 10%,var(--card))!important}
-  .tab{color:var(--muted)}.tab[aria-selected=true]{color:var(--brand);background:color-mix(in srgb,var(--brand) 10%,transparent)}
-  .pill{box-shadow:none}
-  .zone{background:color-mix(in srgb,var(--field) 70%,transparent)!important}
-  .closed-row{padding:.7rem 1rem;border-left:4px solid var(--done);background:color-mix(in srgb,var(--done) 5%,var(--card))}
-  .closed-row button{min-height:2.4rem;background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer}.trunc{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  @media (max-width:640px){.inp,.btn,.btn2{min-height:2.75rem}.inp{font-size:16px}.card{border-radius:16px}}
-  .tk{padding:0;overflow:hidden}
-  .tk-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem;padding:.8rem 1.25rem;background:var(--hdr);color:var(--hdrfg);border-bottom:1px solid var(--line)}
-  .tk-body{padding:1.1rem 1.25rem 1.3rem;display:flex;flex-direction:column;gap:1rem}
-  .chips{display:flex;flex-wrap:wrap;gap:.4rem}
-  .chip{display:inline-flex;align-items:center;gap:.3rem;padding:.22rem .7rem;border-radius:999px;font-size:.78rem;font-weight:600;border:1px solid transparent;background:color-mix(in srgb,var(--tc) 11%,var(--card));color:color-mix(in srgb,var(--tc) 78%,var(--ink));border-color:color-mix(in srgb,var(--tc) 22%,transparent)}
-  .c-blue{--tc:#4f63d2}.c-lav{--tc:#8b6fd6}.c-pink{--tc:#d6609a}.c-gray{--tc:#64748b}
-  .sec{--tc:#4f63d2;display:flex;flex-direction:column;gap:.75rem;border-radius:20px;padding:1rem 1.1rem;border:1px solid color-mix(in srgb,var(--tc) 22%,var(--line));background:color-mix(in srgb,var(--tc) 6%,var(--card))}
-  .sec-blue{--tc:#4f63d2}.sec-lav{--tc:#8b6fd6}.sec-mint{--tc:#2f855a}.sec-pink{--tc:#d6609a}
-  .zone.sec{background:color-mix(in srgb,var(--tc) 6%,var(--card))!important;padding:1rem 1.1rem!important}
-  .sec.dz-over{background:color-mix(in srgb,var(--tc) 18%,var(--card))!important}
-  .sec-t{display:flex;align-items:center;gap:.55rem;font-size:.84rem;font-weight:700;color:color-mix(in srgb,var(--tc) 80%,var(--ink))}
-  .sec-t i{font-style:normal;display:inline-grid;place-items:center;width:1.8rem;height:1.8rem;border-radius:10px;background:color-mix(in srgb,var(--tc) 16%,var(--card));font-size:.95rem}
-  .sec-t small{font-weight:400;color:var(--muted);font-size:.74rem}
-  .sec .inp{background:var(--card);border-color:color-mix(in srgb,var(--tc) 18%,var(--line))}
-  .sec .inp:focus{border-color:var(--tc);box-shadow:0 0 0 3px color-mix(in srgb,var(--tc) 18%,transparent)}
-  .sec .btn2{background:var(--card)}
-  .dz-hint{border:1.5px dashed color-mix(in srgb,var(--tc) 40%,var(--line));border-radius:14px;padding:.8rem;text-align:center;font-size:.78rem;color:var(--muted);background:color-mix(in srgb,var(--card) 70%,transparent)}
-  .fld{display:flex;flex-direction:column;gap:.35rem;font-size:.76rem;font-weight:600;color:var(--muted)}.fld .inp{font-weight:400;color:var(--ink)}
-  .sec .sec{background:color-mix(in srgb,var(--tc) 6%,var(--card))}
-  .thumbs{display:grid;grid-template-columns:repeat(auto-fill,96px);gap:.6rem}
-  .thumb{position:relative;width:96px;height:96px}
-  .thumb .photo{display:block;width:100%;height:100%;aspect-ratio:auto;border-radius:14px;cursor:zoom-in;box-shadow:0 1px 3px rgba(30,41,59,.12);border:2px solid var(--card)}
-  .thumb .photo img{transition:transform .2s}.thumb:hover .photo img{transform:scale(1.06)}
-  .thumb-x{position:absolute;top:-6px;right:-6px;width:1.6rem;height:1.6rem;border-radius:999px;background:var(--ink);color:var(--card);font-size:.7rem;line-height:1;border:2px solid var(--card);display:grid;place-items:center;opacity:.92}
-  .thumb-x:hover{background:var(--bad);transform:scale(1.1)}
-  #camV{transform:none}
-  .kpi{display:flex;align-items:center;gap:.85rem;padding:1rem 1.1rem;border-radius:20px;border:1px solid color-mix(in srgb,var(--tc) 24%,var(--line));background:color-mix(in srgb,var(--tc) 7%,var(--card))}
-  .kpi>i{font-style:normal;display:grid;place-items:center;width:2.8rem;height:2.8rem;border-radius:14px;font-size:1.4rem;background:color-mix(in srgb,var(--tc) 16%,var(--card))}
-  .kpi b{display:block;font-size:1.7rem;line-height:1.1;color:color-mix(in srgb,var(--tc) 85%,var(--ink))}
-  .hb{display:grid;grid-template-columns:minmax(5.5rem,11.5rem) 1fr auto;gap:.6rem;align-items:center;font-size:.82rem;margin:.42rem 0}
-  .hb-l{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.6;padding:2px 0 3px}.hb-n{text-align:right}
-  .hb-t{display:flex;height:.95rem;border-radius:999px;overflow:hidden;background:color-mix(in srgb,var(--line) 70%,transparent)}.hb-t i{display:block;height:100%}
-  .legend{display:flex;flex-wrap:wrap;gap:.2rem .9rem;font-size:.74rem;color:var(--muted);margin:.25rem 0 .4rem}.legend i{display:inline-block;width:.7rem;height:.7rem;border-radius:3px;margin-right:.3rem;vertical-align:-1px}
-  .cols{display:flex;align-items:flex-end;gap:.4rem;min-height:200px;overflow-x:auto;overflow-y:hidden;padding:.9rem 0 .3rem}
-  .col-b{flex:1 0 2rem;display:flex;flex-direction:column;align-items:center;justify-content:flex-end}.col-b .cn{line-height:1.6;padding:2px 0 3px}
-  .col-b .stk{width:70%;min-width:16px;min-height:3px;display:flex;flex-direction:column;border-radius:8px 8px 0 0;overflow:hidden}.col-b .stk i{display:block}
-  .col-l{font-size:.7rem;color:var(--muted);margin-top:.25rem;white-space:nowrap;max-width:5.5rem;overflow:hidden;text-overflow:ellipsis;line-height:1.6;padding:2px 0 4px}
-  .dtab{width:100%;border-collapse:separate;border-spacing:0;font-size:.82rem;min-width:48rem}
-  .dtab th{position:sticky;top:0;background:color-mix(in srgb,var(--brand) 8%,var(--card));text-align:left;padding:.5rem .6rem;font-weight:700;border-bottom:1px solid var(--line)}
-  .dtab td{padding:.5rem .6rem;border-bottom:1px solid var(--line);vertical-align:middle}.dtab tr:hover td{background:color-mix(in srgb,var(--brand) 5%,var(--card))}
-  .cap-only{display:none}
-  .capturing{background:#fff!important;padding:18px;color:#1e293b;--ink:#1e293b;--paper:#f5f7fb;--card:#fff;--line:#e3e8f0;--muted:#64748b;--brand:#4f63d2;--wait:#b7791f;--prog:#2b7bb9;--done:#2f855a;--bad:#c2415b;--okbar:#cbd5e1}
-  .capturing .cap-only{display:block}.capturing .no-cap{display:none!important}.capturing .cols{overflow:visible}
-  .capturing .kpi{background:var(--kbg)!important;border-color:var(--kbd)!important}.capturing .kpi>i{background:var(--kic)!important}.capturing .kpi b{color:var(--ktx)!important}
-  .capturing .hb-t{background:#e8edf5!important}.capturing .card{box-shadow:none!important;background:#fff!important}
-  .dhead{padding:0 0 .8rem;margin-bottom:.9rem;border-bottom:3px solid #4f63d2}.dh1{font-size:1.4rem;font-weight:700;color:#27304f}
-  .menu{position:absolute;right:0;top:calc(100% + 6px);z-index:40;min-width:15.5rem;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 10px 30px rgba(30,41,59,.18);padding:.4rem}
-  .menu[hidden]{display:none}.menu button{text-align:left;padding:.6rem .8rem;border-radius:10px;font-size:.88rem;min-height:2.5rem}.menu button:hover{background:color-mix(in srgb,var(--brand) 10%,var(--card))}
-  .chipbtn{padding:.4rem .9rem;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:.82rem;transition:background-color .15s,transform .12s}.chipbtn b{margin-left:.3rem;color:var(--muted)}
-  .chipbtn:hover{background:color-mix(in srgb,var(--brand) 8%,var(--card))}.chipbtn:active{transform:scale(.96)}.chipbtn[aria-pressed=true]{background:var(--brand);border-color:var(--brand);color:#fff}.chipbtn[aria-pressed=true] b{color:#fff}
-  .thb{font-weight:700;display:inline-flex;gap:.25rem;align-items:center}.thb:hover{color:var(--brand)}
-  .fab-wrap{position:fixed;right:max(.9rem,env(safe-area-inset-right));bottom:max(.9rem,env(safe-area-inset-bottom));z-index:45;display:flex;flex-direction:column;align-items:flex-end;gap:.5rem}
-  .fab{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:.6rem 1rem;font-size:.85rem;font-weight:600;box-shadow:0 6px 18px rgba(30,41,59,.2);min-height:2.75rem;transition:transform .12s,background-color .15s}
-  .fab:hover{background:color-mix(in srgb,var(--brand) 10%,var(--card))}.fab:active{transform:scale(.95)}.fab[hidden]{display:none}
-  .fab-wrap .menu{top:auto;bottom:calc(100% + 8px);max-height:50vh;overflow:auto;position:absolute}
-  #topBtn{background:var(--brand);color:#fff;border-color:var(--brand)}
-  @media print{.fab-wrap{display:none}}
-  .ztab{width:100%;border-collapse:separate;border-spacing:0;font-size:.82rem;min-width:44rem;border:1px solid var(--line);border-radius:12px;overflow:hidden}
-  .ztab th{background:var(--field);text-align:left;padding:.55rem .7rem;font-weight:700;border-bottom:1px solid var(--line)}
-  .ztab td{padding:.52rem .7rem;border-bottom:1px solid var(--line);vertical-align:top}.ztab tr:last-child td{border-bottom:0}
-  .zrow{cursor:pointer;transition:background-color .12s}.zrow:hover td{background:color-mix(in srgb,var(--brand) 6%,var(--card))}
-  .zsub td{background:color-mix(in srgb,var(--brand) 4%,var(--field));padding:.75rem 1rem}
-  .prog-box{margin-top:.85rem;padding:.85rem 1rem;border-radius:16px;border:1px solid color-mix(in srgb,var(--prog) 28%,var(--line));background:color-mix(in srgb,var(--prog) 7%,var(--card))}
-  .prog-item{padding:.55rem .7rem;border-radius:12px;background:var(--card);border:1px solid var(--line);margin-top:.45rem}
-  .mini-photo{width:54px;height:54px;border-radius:8px;object-fit:cover;border:1px solid var(--line);cursor:zoom-in;display:inline-block}
-  .capturing{--field:#f8fafc}
-  .type-list-card{border:1px solid var(--line);border-radius:14px;padding:.75rem .9rem;background:var(--field)}
-  .type-badges{display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.4rem}
-  .tbadge{display:inline-flex;align-items:center;gap:.25rem;padding:.18rem .55rem;border-radius:999px;font-size:.74rem;font-weight:600;border:1px solid var(--line);background:var(--card)}
+  /* ===== CORPORATE EDITORIAL DESIGN SYSTEM (Clean Light-Blue & Slate) ===== */
+  :root {
+    --ink: #0f172a;
+    --ink-soft: #334155;
+    --paper: #f1f5f9;
+    --card: #ffffff;
+    --field: #f8fafc;
+    --line: #cbd5e1;
+    --line-soft: #e2e8f0;
+    --muted: #64748b;
+    --brand: #1e3a5f;
+    --brand-mid: #2b547e;
+    --brand-soft: #e8f0f8;
+    --hdr: #1e3a5f;
+    --hdrfg: #ffffff;
+    --wait: #b45309;
+    --prog: #0369a1;
+    --done: #15803d;
+    --bad: #b91c1c;
+    --okbar: #cbd5e1;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ink: #f1f5f9;
+      --ink-soft: #cbd5e1;
+      --paper: #0b1120;
+      --card: #131c31;
+      --field: #0f172a;
+      --line: #334155;
+      --line-soft: #1e293b;
+      --muted: #94a3b8;
+      --brand: #60a5fa;
+      --brand-mid: #3b82f6;
+      --brand-soft: #172554;
+      --hdr: #0f172a;
+      --hdrfg: #f8fafc;
+      --wait: #f59e0b;
+      --prog: #38bdf8;
+      --done: #4ade80;
+      --bad: #f87171;
+      --okbar: #475569;
+    }
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    font-family: 'IBM Plex Sans Thai', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    font-size: 14.5px;
+    line-height: 1.55;
+    margin: 0;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Header & Navigation */
+  .app-header {
+    background: var(--hdr);
+    color: var(--hdrfg);
+    border-bottom: 3px solid #3b82f6;
+  }
+  .sync-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    padding: .18rem .65rem;
+    border-radius: 4px;
+    font-size: .74rem;
+    font-weight: 500;
+    background: rgba(255, 255, 255, .12);
+    border: 1px solid rgba(255, 255, 255, .22);
+    color: #f8fafc;
+  }
+  .app-nav {
+    background: var(--card);
+    border-bottom: 1px solid var(--line);
+    position: sticky;
+    top: 0;
+    z-index: 30;
+  }
+  .tab {
+    padding: .8rem 1.25rem;
+    font-size: .9rem;
+    font-weight: 500;
+    color: var(--muted);
+    white-space: nowrap;
+    border-bottom: 3px solid transparent;
+    transition: color .15s, border-color .15s, background-color .15s;
+  }
+  .tab:hover {
+    color: var(--ink);
+    background: var(--field);
+  }
+  .tab[aria-selected=true] {
+    color: var(--brand);
+    font-weight: 700;
+    border-bottom-color: var(--brand);
+    background: transparent;
+  }
+
+  /* Cards & Surfaces */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, .04);
+  }
+  .drop-bar {
+    background: var(--card);
+    border: 1.5px dashed #94a3b8;
+    border-radius: 6px;
+    transition: border-color .15s, background-color .15s;
+  }
+  .drop-bar:hover, #drop.over {
+    border-color: var(--brand);
+    background: var(--brand-soft);
+  }
+
+  /* Inputs & Buttons */
+  .inp {
+    background: var(--field);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: .45rem .7rem;
+    min-height: 2.35rem;
+    width: 100%;
+    font-size: .88rem;
+    transition: border-color .15s, box-shadow .15s, background-color .15s;
+  }
+  .inp:focus {
+    outline: none;
+    border-color: var(--brand);
+    background: var(--card);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--brand) 20%, transparent);
+  }
+  .inp[readonly] {
+    background: var(--line-soft);
+    color: var(--muted);
+  }
+  input[type=search].inp {
+    padding-left: 2.3rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='15' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-3.5-3.5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: .75rem center;
+  }
+  select.inp {
+    appearance: none;
+    padding-right: 2.1rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='13' height='13' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right .7rem center;
+  }
+  textarea.inp { line-height: 1.55; }
+
+  .btn {
+    background: var(--brand);
+    color: #ffffff;
+    border: 1px solid var(--brand);
+    border-radius: 4px;
+    padding: .45rem .95rem;
+    font-size: .86rem;
+    font-weight: 600;
+    min-height: 2.35rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .35rem;
+    transition: background-color .15s, border-color .15s;
+  }
+  .btn:hover:not(:disabled) {
+    background: var(--brand-mid);
+    border-color: var(--brand-mid);
+  }
+  @media (prefers-color-scheme: dark) {
+    .btn { color: #0b1120; }
+  }
+  .btn2 {
+    background: var(--card);
+    color: var(--ink-soft);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: .4rem .8rem;
+    font-size: .84rem;
+    font-weight: 500;
+    min-height: 2.35rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .3rem;
+    transition: background-color .15s, border-color .15s, color .15s;
+  }
+  .btn2:hover:not(:disabled) {
+    background: var(--field);
+    border-color: #94a3b8;
+    color: var(--ink);
+  }
+  .btn-ok {
+    background: var(--done) !important;
+    border-color: var(--done) !important;
+    color: #ffffff !important;
+  }
+  .btn-edit {
+    border-color: color-mix(in srgb, var(--wait) 50%, var(--line));
+    color: var(--wait);
+  }
+  .btn-edit:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--wait) 8%, var(--card)) !important;
+  }
+  .btn-del {
+    border-color: color-mix(in srgb, var(--bad) 45%, var(--line));
+    color: var(--bad);
+  }
+  .btn-del:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--bad) 8%, var(--card)) !important;
+  }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  .inp:focus-visible, button:focus-visible, label:focus-within {
+    outline: 2px solid var(--brand);
+    outline-offset: 1px;
+  }
+
+  /* Segmented Control */
+  .seg { display: flex; }
+  .seg button {
+    flex: 1;
+    padding: .4rem .5rem;
+    font-size: .82rem;
+    font-weight: 500;
+    border: 1px solid var(--line);
+    border-right-width: 0;
+    background: var(--card);
+    color: var(--ink-soft);
+    min-height: 2.35rem;
+    transition: background-color .15s, color .15s;
+  }
+  .seg button:first-child { border-radius: 4px 0 0 4px; }
+  .seg button:last-child { border-radius: 0 4px 4px 0; border-right-width: 1px; }
+  .seg button:hover:not([aria-pressed=true]) { background: var(--field); }
+  .seg button[aria-pressed=true] {
+    color: #ffffff;
+    font-weight: 600;
+    border-color: var(--brand);
+  }
+
+  /* Status Pills & Tags (Structured Rectangular Badges) */
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    border-radius: 3px;
+    padding: .15rem .55rem;
+    font-size: .75rem;
+    font-weight: 600;
+    color: #ffffff;
+    letter-spacing: .01em;
+    white-space: nowrap;
+  }
+  .chips { display: flex; flex-wrap: wrap; gap: .35rem; }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: .3rem;
+    padding: .18rem .55rem;
+    border-radius: 3px;
+    font-size: .76rem;
+    font-weight: 500;
+    background: var(--field);
+    color: var(--ink-soft);
+    border: 1px solid var(--line);
+  }
+  .c-blue { border-left: 3px solid var(--brand); }
+  .c-lav { border-left: 3px solid var(--prog); }
+  .c-pink { border-left: 3px solid var(--wait); }
+  .c-gray { border-left: 3px solid var(--muted); }
+
+  /* Ticket Cards & Sections */
+  .tk { padding: 0; overflow: hidden; }
+  .tk-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    padding: .65rem 1.1rem;
+    background: var(--field);
+    color: var(--ink);
+    border-bottom: 1px solid var(--line);
+  }
+  .tk-body {
+    padding: 1rem 1.1rem 1.15rem;
+    display: flex;
+    flex-direction: column;
+    gap: .9rem;
+  }
+  .sec {
+    display: flex;
+    flex-direction: column;
+    gap: .65rem;
+    border-radius: 4px;
+    padding: .85rem 1rem;
+    border: 1px solid var(--line-soft);
+    background: var(--field);
+  }
+  .sec-blue { border-left: 3px solid var(--brand); }
+  .sec-lav { border-left: 3px solid var(--prog); }
+  .sec-mint { border-left: 3px solid var(--done); }
+  .sec-pink { border-left: 3px solid var(--wait); }
+  .sec.dz-over {
+    background: var(--brand-soft);
+    border-color: var(--brand);
+  }
+  .sec-t {
+    display: flex;
+    align-items: center;
+    gap: .45rem;
+    font-size: .82rem;
+    font-weight: 700;
+    color: var(--ink);
+    text-transform: none;
+  }
+  .sec-t i {
+    font-style: normal;
+    font-size: .9rem;
+    opacity: .85;
+  }
+  .sec-t small {
+    font-weight: 400;
+    color: var(--muted);
+    font-size: .74rem;
+  }
+  .sec .inp, .sec .btn2 { background: var(--card); }
+  .dz-hint {
+    border: 1px dashed var(--line);
+    border-radius: 4px;
+    padding: .65rem;
+    text-align: center;
+    font-size: .78rem;
+    color: var(--muted);
+    background: var(--card);
+  }
+  .fld {
+    display: flex;
+    flex-direction: column;
+    gap: .3rem;
+    font-size: .76rem;
+    font-weight: 600;
+    color: var(--ink-soft);
+  }
+  .fld .inp { font-weight: 400; color: var(--ink); }
+
+  /* Closed Collapsed Row */
+  .closed-row {
+    padding: .6rem .95rem;
+    border-left: 4px solid var(--done);
+    background: var(--card);
+    transition: background-color .15s;
+  }
+  .closed-row:hover { background: var(--field); }
+  .closed-row button {
+    min-height: 2.2rem;
+    background: none;
+    border: 0;
+    padding: 0;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+  }
+  .trunc { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* Photo Thumbnails & Lightbox */
+  .thumbs { display: grid; grid-template-columns: repeat(auto-fill, 88px); gap: .55rem; }
+  .thumb { position: relative; width: 88px; height: 88px; }
+  .thumb .photo {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 4px;
+    overflow: hidden;
+    cursor: zoom-in;
+    border: 1px solid var(--line);
+    background: var(--line-soft);
+  }
+  .thumb .photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: opacity .15s;
+  }
+  .thumb:hover .photo img { opacity: .9; }
+  .thumb-x {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    width: 1.45rem;
+    height: 1.45rem;
+    border-radius: 3px;
+    background: var(--ink);
+    color: var(--card);
+    font-size: .68rem;
+    line-height: 1;
+    border: 1px solid var(--card);
+    display: grid;
+    place-items: center;
+  }
+  .thumb-x:hover { background: var(--bad); }
+  dialog::backdrop { background: rgba(15, 23, 42, .82); }
+  .lb { background: transparent; max-width: 100vw; max-height: 100vh; width: 100vw; height: 100dvh; border: 0; padding: 0; }
+  #camV { transform: none; }
+
+  /* Statistics & Executive Dashboard */
+  .kpi {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: .75rem;
+    padding: .95rem 1.05rem;
+    border-radius: 6px;
+    border: 1px solid var(--line);
+    border-top: 3px solid var(--tc, var(--brand));
+    background: var(--card);
+  }
+  .kpi-tag {
+    display: inline-block;
+    font-size: .7rem;
+    font-weight: 700;
+    letter-spacing: .04em;
+    padding: .12rem .45rem;
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--tc, var(--brand)) 12%, var(--card));
+    color: var(--tc, var(--brand));
+  }
+  .kpi b {
+    display: block;
+    font-size: 1.65rem;
+    font-weight: 700;
+    line-height: 1.15;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .hb {
+    display: grid;
+    grid-template-columns: minmax(6rem, 12.5rem) 1fr auto;
+    gap: .65rem;
+    align-items: center;
+    font-size: .82rem;
+    margin: .42rem 0;
+  }
+  .hb-l { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.55; padding: 2px 0; }
+  .hb-n { text-align: right; font-variant-numeric: tabular-nums; }
+  .hb-t {
+    display: flex;
+    height: .75rem;
+    border-radius: 2px;
+    overflow: hidden;
+    background: var(--line-soft);
+  }
+  .hb-t i { display: block; height: 100%; }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .25rem 1rem;
+    font-size: .75rem;
+    color: var(--muted);
+    margin: .25rem 0 .5rem;
+  }
+  .legend i {
+    display: inline-block;
+    width: .65rem;
+    height: .65rem;
+    border-radius: 2px;
+    margin-right: .35rem;
+    vertical-align: -1px;
+  }
+
+  .cols {
+    display: flex;
+    align-items: flex-end;
+    gap: .45rem;
+    min-height: 205px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: .9rem 0 .35rem;
+    border-bottom: 1px solid var(--line);
+  }
+  .col-b {
+    flex: 1 0 2.1rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+  }
+  .col-b .cn { line-height: 1.5; padding: 2px 0; font-variant-numeric: tabular-nums; }
+  .col-b .stk {
+    width: 68%;
+    min-width: 18px;
+    min-height: 3px;
+    display: flex;
+    flex-direction: column;
+    border-radius: 2px 2px 0 0;
+    overflow: hidden;
+  }
+  .col-b .stk i { display: block; }
+  .col-l {
+    font-size: .72rem;
+    color: var(--muted);
+    margin-top: .3rem;
+    white-space: nowrap;
+    max-width: 5.5rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    line-height: 1.5;
+    padding: 2px 0;
+  }
+
+  /* Tables */
+  .dtab {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: .82rem;
+    min-width: 50rem;
+    border: 1px solid var(--line);
+  }
+  .dtab th {
+    position: sticky;
+    top: 0;
+    background: var(--field);
+    color: var(--ink);
+    text-align: left;
+    padding: .55rem .65rem;
+    font-weight: 700;
+    border-bottom: 2px solid var(--line);
+    border-right: 1px solid var(--line-soft);
+  }
+  .dtab td {
+    padding: .5rem .65rem;
+    border-bottom: 1px solid var(--line-soft);
+    border-right: 1px solid var(--line-soft);
+    vertical-align: middle;
+  }
+  .dtab tr:nth-child(even) td { background: color-mix(in srgb, var(--field) 45%, var(--card)); }
+  .dtab tr:hover td { background: var(--brand-soft); }
+
+  /* Type List & Progress Summary */
+  .type-list-card {
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--brand);
+    border-radius: 4px;
+    padding: .7rem .85rem;
+    background: var(--field);
+  }
+  .type-badges { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .45rem; }
+  .tbadge {
+    display: inline-flex;
+    align-items: center;
+    gap: .25rem;
+    padding: .16rem .5rem;
+    border-radius: 3px;
+    font-size: .74rem;
+    font-weight: 600;
+    border: 1px solid var(--line);
+    background: var(--card);
+  }
+  .prog-box {
+    margin-top: .9rem;
+    padding: .8rem .95rem;
+    border-radius: 4px;
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--prog);
+    background: var(--field);
+  }
+  .prog-item {
+    padding: .5rem .65rem;
+    border-radius: 4px;
+    background: var(--card);
+    border: 1px solid var(--line-soft);
+    margin-top: .45rem;
+  }
+
+  /* Filter Chips & Menus */
+  .menu {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 4px);
+    z-index: 40;
+    min-width: 15.5rem;
+    display: flex;
+    flex-direction: column;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, .14);
+    padding: .3rem;
+  }
+  .menu[hidden] { display: none; }
+  .menu button {
+    text-align: left;
+    padding: .5rem .75rem;
+    border-radius: 3px;
+    font-size: .85rem;
+    min-height: 2.25rem;
+  }
+  .menu button:hover { background: var(--field); }
+
+  .chipbtn {
+    padding: .35rem .8rem;
+    border-radius: 4px;
+    border: 1px solid var(--line);
+    background: var(--card);
+    color: var(--ink-soft);
+    font-size: .82rem;
+    font-weight: 500;
+    transition: background-color .15s, border-color .15s;
+  }
+  .chipbtn b { margin-left: .3rem; color: var(--muted); }
+  .chipbtn:hover { background: var(--field); }
+  .chipbtn[aria-pressed=true] {
+    background: var(--brand);
+    border-color: var(--brand);
+    color: #ffffff;
+  }
+  .chipbtn[aria-pressed=true] b { color: #ffffff; }
+  .thb { font-weight: 700; display: inline-flex; gap: .25rem; align-items: center; }
+  .thb:hover { color: var(--brand); }
+
+  /* Floating Action Buttons */
+  .fab-wrap {
+    position: fixed;
+    right: max(.9rem, env(safe-area-inset-right));
+    bottom: max(.9rem, env(safe-area-inset-bottom));
+    z-index: 45;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: .45rem;
+  }
+  .fab {
+    background: var(--card);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: .5rem .9rem;
+    font-size: .83rem;
+    font-weight: 600;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, .14);
+    min-height: 2.5rem;
+  }
+  .fab:hover { background: var(--field); }
+  .fab[hidden] { display: none; }
+  .fab-wrap .menu { top: auto; bottom: calc(100% + 6px); max-height: 50vh; overflow: auto; position: absolute; }
+  #topBtn { background: var(--brand); color: #ffffff; border-color: var(--brand); }
+
+  /* Dashboard Capture Mode (PNG / PDF) */
+  .cap-only { display: none; }
+  .capturing {
+    background: #ffffff !important;
+    padding: 20px;
+    color: #0f172a;
+    --ink: #0f172a;
+    --ink-soft: #334155;
+    --paper: #f1f5f9;
+    --card: #ffffff;
+    --field: #f8fafc;
+    --line: #cbd5e1;
+    --line-soft: #e2e8f0;
+    --muted: #64748b;
+    --brand: #1e3a5f;
+    --wait: #b45309;
+    --prog: #0369a1;
+    --done: #15803d;
+    --bad: #b91c1c;
+    --okbar: #cbd5e1;
+  }
+  .capturing .cap-only { display: block; }
+  .capturing .no-cap { display: none !important; }
+  .capturing .cols { overflow: visible; }
+  .capturing .hb-t { background: #e2e8f0 !important; }
+  .capturing .card, .capturing .kpi { box-shadow: none !important; background: #ffffff !important; }
+  .dhead { padding: 0 0 .75rem; margin-bottom: .9rem; border-bottom: 2.5px solid #1e3a5f; }
+  .dh1 { font-size: 1.35rem; font-weight: 700; color: #0f172a; }
+
+  /* Formal PDF Report Layout */
+  .rep { background: #ffffff; color: #0f172a; font-family: 'IBM Plex Sans Thai', sans-serif; font-size: 11px; line-height: 1.55; }
+  .rep * { box-sizing: border-box; }
+  .rep .hd { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; border-bottom: 2.5px solid #1e3a5f; padding-bottom: 6px; margin-bottom: 8px; }
+  .rep h1 { font-size: 18px; font-weight: 700; margin: 0; color: #0f172a; }
+  .rep h2 { font-size: 12px; font-weight: 700; margin: 0 0 4px; padding-bottom: 2px; border-bottom: 1.5px solid #cbd5e1; color: #1e3a5f; }
+  .rep .im { color: #475569; line-height: 1.45; }
+  .rep .ln { margin-top: 3px; line-height: 1.5; }
+  .rep .kpis { display: flex; gap: 6px; margin: 0 0 6px; }
+  .rep .kp { flex: 1 1 0; min-width: 0; padding: 6px 7px; border: 1px solid #cbd5e1; border-top: 2.5px solid #1e3a5f; border-radius: 4px; background: #f8fafc; font-size: 9.5px; line-height: 1.4; }
+  .rep .kp b { display: block; font-size: 16px; line-height: 1.3; color: #0f172a; }
+  .rep table { width: 100%; border-collapse: collapse; border: 1px solid #94a3b8; font-size: 10px; margin: 0; }
+  .rep th, .rep td { padding: 3px 6px; line-height: 1.45; border: 1px solid #cbd5e1; text-align: left; vertical-align: middle; }
+  .rep th { background: #e8f0f8; color: #0f172a; font-weight: 700; }
+  .rep .it { border: 1px solid #cbd5e1; border-radius: 4px; padding: 6px 8px; margin: 0 0 6px; background: #ffffff; }
+  .rep .ih { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; line-height: 1.45; }
+  .rep .pg { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; margin-top: 3px; }
+  .rep .pg b { font-size: 9.5px; color: #475569; margin-right: 2px; min-width: 22px; }
+  .rep .ph { display: flex; align-items: center; justify-content: center; flex: none; width: 56px; height: 42px; object-fit: cover; border: 1px solid #94a3b8; border-radius: 3px; font-size: 9px; color: #64748b; text-align: center; background: #f1f5f9; }
+
+  @keyframes flash { 0% { box-shadow: 0 0 0 0 rgba(21, 128, 61, .5); } 100% { box-shadow: 0 0 0 12px rgba(21, 128, 61, 0); } }
+  .flash { animation: flash .8s ease-out; }
+  @media (max-width: 640px) {
+    .inp, .btn, .btn2 { min-height: 2.65rem; }
+    .inp { font-size: 16px; }
+  }
+  @media print { .fab-wrap, .app-nav { display: none; } }
+
+  /* =====================================================================
+     GLASSMORPHISM 5-THEME SYSTEM & HIGH-CONTRAST ACTIVE BUTTON FIXES
+     ===================================================================== */
+  :root, [data-theme="indigo"] {
+    --ink: #0f172a;
+    --ink-soft: #1e293b;
+    --paper: #e0e7ff;
+    --card: rgba(255, 255, 255, 0.58);
+    --line: rgba(255, 255, 255, 0.78);
+    --line-soft: rgba(148, 163, 184, 0.25);
+    --muted: #475569;
+    --brand: #4338ca;
+    --brand-mid: #4f46e5;
+    --brand-soft: rgba(99, 102, 241, 0.14);
+    --wait: #d97706;
+    --prog: #0284c7;
+    --done: #059669;
+    --bad: #e11d48;
+    --okbar: #cbd5e1;
+    --field: rgba(255, 255, 255, 0.52);
+    --hdr: linear-gradient(135deg, rgba(255,255,255,0.75), rgba(224,231,255,0.65));
+    --hdrfg: #1e1b4b;
+    --nav-bg: rgba(255, 255, 255, 0.52);
+    --btn-surface: rgba(255, 255, 255, 0.62);
+    --btn-surface-hover: rgba(255, 255, 255, 0.9);
+    --active-bg: linear-gradient(135deg, #4338ca, #6366f1);
+    --active-fg: #ffffff;
+    --menu-bg: rgba(255, 255, 255, 0.96);
+    --menu-fg: #0f172a;
+    --menu-hover: rgba(99, 102, 241, 0.12);
+    --bg-mesh:
+      radial-gradient(at 8% 10%, rgba(165, 180, 252, 0.72) 0px, transparent 52%),
+      radial-gradient(at 92% 14%, rgba(125, 211, 252, 0.62) 0px, transparent 50%),
+      radial-gradient(at 80% 85%, rgba(244, 114, 182, 0.35) 0px, transparent 55%),
+      radial-gradient(at 15% 88%, rgba(196, 181, 253, 0.58) 0px, transparent 52%),
+      linear-gradient(135deg, #e0e7ff 0%, #f0f9ff 50%, #fae8ff 100%);
+    --glass-blur: blur(18px) saturate(165%);
+    --glass-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.10), inset 0 1px 0 0 rgba(255, 255, 255, 0.88);
+    --glass-shadow-hover: 0 12px 38px 0 rgba(31, 38, 135, 0.16), inset 0 1px 0 0 rgba(255, 255, 255, 0.95);
+  }
+
+  /* Theme 2: Midnight Frosted Glass (ตามรูปที่ 5 - กระจกฝ้าโทนดาร์กบลูโปร่งแสง) */
+  [data-theme="midnight"] {
+    --ink: #f8fafc;
+    --ink-soft: #e2e8f0;
+    --paper: #0b1322;
+    --card: rgba(30, 46, 72, 0.46);
+    --line: rgba(255, 255, 255, 0.22);
+    --line-soft: rgba(255, 255, 255, 0.10);
+    --muted: #cbd5e1;
+    --brand: #60a5fa;
+    --brand-mid: #3b82f6;
+    --brand-soft: rgba(96, 165, 250, 0.20);
+    --wait: #f59e0b;
+    --prog: #38bdf8;
+    --done: #34d399;
+    --bad: #fb7185;
+    --okbar: #475569;
+    --field: rgba(15, 23, 42, 0.55);
+    --hdr: linear-gradient(135deg, rgba(15, 25, 42, 0.78), rgba(30, 58, 95, 0.62));
+    --hdrfg: #f8fafc;
+    --nav-bg: rgba(15, 25, 42, 0.62);
+    --btn-surface: rgba(30, 46, 72, 0.62);
+    --btn-surface-hover: rgba(51, 74, 110, 0.82);
+    --active-bg: linear-gradient(135deg, #2563eb, #38bdf8);
+    --active-fg: #ffffff;
+    --menu-bg: rgba(19, 31, 52, 0.97);
+    --menu-fg: #f8fafc;
+    --menu-hover: rgba(96, 165, 250, 0.22);
+    --bg-mesh:
+      radial-gradient(at 22% 18%, rgba(148, 197, 255, 0.34) 0px, transparent 48%),
+      radial-gradient(at 78% 24%, rgba(56, 189, 248, 0.26) 0px, transparent 50%),
+      radial-gradient(at 52% 62%, rgba(186, 230, 253, 0.22) 0px, transparent 52%),
+      radial-gradient(at 15% 85%, rgba(30, 58, 138, 0.45) 0px, transparent 55%),
+      linear-gradient(145deg, #070d19 0%, #11223d 48%, #0a1426 100%);
+    --glass-blur: blur(22px) saturate(160%);
+    --glass-shadow: 0 10px 36px 0 rgba(0, 0, 0, 0.45), inset 0 1px 0 0 rgba(255, 255, 255, 0.28);
+    --glass-shadow-hover: 0 14px 44px 0 rgba(0, 0, 0, 0.6), inset 0 1px 0 0 rgba(255, 255, 255, 0.38);
+  }
+
+  /* Theme 3: Ocean Breeze (ฟ้าคริสตัลสว่างสะอาด) */
+  [data-theme="ocean"] {
+    --ink: #0c4a6e;
+    --ink-soft: #075985;
+    --paper: #e0f2fe;
+    --card: rgba(255, 255, 255, 0.62);
+    --line: rgba(255, 255, 255, 0.82);
+    --line-soft: rgba(125, 211, 252, 0.32);
+    --muted: #0369a1;
+    --brand: #0369a1;
+    --brand-mid: #0284c7;
+    --brand-soft: rgba(2, 132, 199, 0.14);
+    --wait: #d97706;
+    --prog: #0284c7;
+    --done: #059669;
+    --bad: #e11d48;
+    --okbar: #bae6fd;
+    --field: rgba(255, 255, 255, 0.56);
+    --hdr: linear-gradient(135deg, rgba(255,255,255,0.78), rgba(186,230,253,0.68));
+    --hdrfg: #0c4a6e;
+    --nav-bg: rgba(255, 255, 255, 0.56);
+    --btn-surface: rgba(255, 255, 255, 0.66);
+    --btn-surface-hover: rgba(255, 255, 255, 0.92);
+    --active-bg: linear-gradient(135deg, #0369a1, #0ea5e9);
+    --active-fg: #ffffff;
+    --menu-bg: rgba(255, 255, 255, 0.97);
+    --menu-fg: #0c4a6e;
+    --menu-hover: rgba(2, 132, 199, 0.12);
+    --bg-mesh:
+      radial-gradient(at 10% 12%, rgba(56, 189, 248, 0.45) 0px, transparent 52%),
+      radial-gradient(at 88% 18%, rgba(45, 212, 191, 0.38) 0px, transparent 50%),
+      radial-gradient(at 75% 88%, rgba(125, 211, 252, 0.48) 0px, transparent 55%),
+      linear-gradient(135deg, #e0f2fe 0%, #ecfeff 52%, #dbeafe 100%);
+  }
+
+  /* Theme 4: Emerald Mint (เขียวมรกตซอฟต์กลาส) */
+  [data-theme="emerald"] {
+    --ink: #064e3b;
+    --ink-soft: #065f46;
+    --paper: #d1fae5;
+    --card: rgba(255, 255, 255, 0.62);
+    --line: rgba(255, 255, 255, 0.82);
+    --line-soft: rgba(110, 231, 183, 0.32);
+    --muted: #047857;
+    --brand: #047857;
+    --brand-mid: #059669;
+    --brand-soft: rgba(5, 150, 105, 0.14);
+    --wait: #d97706;
+    --prog: #0284c7;
+    --done: #059669;
+    --bad: #e11d48;
+    --okbar: #a7f3d0;
+    --field: rgba(255, 255, 255, 0.56);
+    --hdr: linear-gradient(135deg, rgba(255,255,255,0.78), rgba(167,243,208,0.68));
+    --hdrfg: #064e3b;
+    --nav-bg: rgba(255, 255, 255, 0.56);
+    --btn-surface: rgba(255, 255, 255, 0.66);
+    --btn-surface-hover: rgba(255, 255, 255, 0.92);
+    --active-bg: linear-gradient(135deg, #047857, #10b981);
+    --active-fg: #ffffff;
+    --menu-bg: rgba(255, 255, 255, 0.97);
+    --menu-fg: #064e3b;
+    --menu-hover: rgba(5, 150, 105, 0.12);
+    --bg-mesh:
+      radial-gradient(at 10% 12%, rgba(52, 211, 153, 0.42) 0px, transparent 52%),
+      radial-gradient(at 90% 18%, rgba(45, 212, 191, 0.35) 0px, transparent 50%),
+      radial-gradient(at 75% 88%, rgba(167, 243, 208, 0.5) 0px, transparent 55%),
+      linear-gradient(135deg, #ecfdf5 0%, #f0fdfa 52%, #d1fae5 100%);
+  }
+
+  /* Theme 5: Rose Quartz (ชมพูซอฟต์กลาส) */
+  [data-theme="rose"] {
+    --ink: #4c0519;
+    --ink-soft: #881337;
+    --paper: #ffe4e6;
+    --card: rgba(255, 255, 255, 0.62);
+    --line: rgba(255, 255, 255, 0.82);
+    --line-soft: rgba(253, 164, 175, 0.32);
+    --muted: #9f1239;
+    --brand: #be185d;
+    --brand-mid: #db2777;
+    --brand-soft: rgba(219, 39, 119, 0.14);
+    --wait: #d97706;
+    --prog: #0284c7;
+    --done: #059669;
+    --bad: #e11d48;
+    --okbar: #fecdd3;
+    --field: rgba(255, 255, 255, 0.56);
+    --hdr: linear-gradient(135deg, rgba(255,255,255,0.78), rgba(254,205,211,0.68));
+    --hdrfg: #4c0519;
+    --nav-bg: rgba(255, 255, 255, 0.56);
+    --btn-surface: rgba(255, 255, 255, 0.66);
+    --btn-surface-hover: rgba(255, 255, 255, 0.92);
+    --active-bg: linear-gradient(135deg, #be185d, #ec4899);
+    --active-fg: #ffffff;
+    --menu-bg: rgba(255, 255, 255, 0.97);
+    --menu-fg: #4c0519;
+    --menu-hover: rgba(219, 39, 119, 0.12);
+    --bg-mesh:
+      radial-gradient(at 10% 12%, rgba(244, 114, 182, 0.42) 0px, transparent 52%),
+      radial-gradient(at 88% 18%, rgba(192, 132, 252, 0.35) 0px, transparent 50%),
+      radial-gradient(at 75% 88%, rgba(253, 186, 116, 0.32) 0px, transparent 55%),
+      linear-gradient(135deg, #fff1f2 0%, #fdf2f8 52%, #fae8ff 100%);
+  }
+
+  /* Theme Dots UI */
+  .th-dot {
+    width: 1.25rem;
+    height: 1.25rem;
+    border-radius: 999px;
+    border: 2px solid rgba(255, 255, 255, 0.85);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+    cursor: pointer;
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+  }
+  .th-dot:hover { transform: scale(1.15); }
+  .th-dot[aria-pressed="true"] {
+    transform: scale(1.22);
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+  }
+
+  /* Ambient Mesh Background */
+  body {
+    background-color: var(--paper) !important;
+    background-image: var(--bg-mesh) !important;
+    background-attachment: fixed !important;
+    min-height: 100vh;
+    color: var(--ink) !important;
+  }
+
+  /* Frosted Header & Sticky Glass Navigation */
+  header.app-header {
+    background: var(--hdr) !important;
+    color: var(--hdrfg) !important;
+    backdrop-filter: blur(22px) saturate(180%) !important;
+    -webkit-backdrop-filter: blur(22px) saturate(180%) !important;
+    border-bottom: 1px solid var(--line) !important;
+    box-shadow: 0 4px 24px rgba(15, 23, 42, 0.08) !important;
+  }
+  #syncBadge {
+    background: var(--btn-surface) !important;
+    color: var(--ink) !important;
+    border: 1px solid var(--line) !important;
+    backdrop-filter: blur(8px);
+  }
+
+  nav.app-nav {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    background: var(--nav-bg) !important;
+    backdrop-filter: blur(20px) saturate(170%) !important;
+    -webkit-backdrop-filter: blur(20px) saturate(170%) !important;
+    border-bottom: 1px solid var(--line) !important;
+  }
+  .tab {
+    border-radius: 999px !important;
+    margin: 0.4rem 0.25rem !important;
+    padding: 0.5rem 1.15rem !important;
+    color: var(--muted) !important;
+    font-weight: 600 !important;
+    border-bottom: none !important;
+    transition: all 0.2s ease !important;
+  }
+  .tab:hover {
+    background: var(--btn-surface) !important;
+    color: var(--ink) !important;
+  }
+  .tab[aria-selected=true] {
+    background: var(--active-bg) !important;
+    color: var(--active-fg) !important;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.18) !important;
+  }
+
+  /* Glass Cards & Containers */
+  .card, article.card, dialog.card {
+    background: var(--card) !important;
+    backdrop-filter: var(--glass-blur) !important;
+    -webkit-backdrop-filter: var(--glass-blur) !important;
+    border: 1px solid var(--line) !important;
+    border-radius: 20px !important;
+    box-shadow: var(--glass-shadow) !important;
+    color: var(--ink) !important;
+  }
+  .tk-head {
+    background: var(--btn-surface) !important;
+    color: var(--ink) !important;
+    border-bottom: 1px solid var(--line) !important;
+  }
+  .sec, .zone.sec {
+    background: var(--field) !important;
+    backdrop-filter: blur(12px) !important;
+    -webkit-backdrop-filter: blur(12px) !important;
+    border: 1px solid var(--line) !important;
+    border-radius: 16px !important;
+  }
+  .dz-hint {
+    background: var(--btn-surface) !important;
+    border: 1.5px dashed var(--brand) !important;
+    color: var(--muted) !important;
+  }
+
+  /* Frosted Inputs */
+  .inp {
+    background: var(--field) !important;
+    color: var(--ink) !important;
+    border: 1px solid var(--line) !important;
+    border-radius: 12px !important;
+  }
+  .inp:focus {
+    background: var(--btn-surface-hover) !important;
+    border-color: var(--brand) !important;
+  }
+  .inp option {
+    background: #ffffff;
+    color: #0f172a;
+  }
+  [data-theme="midnight"] .inp option {
+    background: #131f34;
+    color: #f8fafc;
+  }
+
+  /* =========================================================
+     FIX 1 & 2: HIGH-CONTRAST BUTTONS, SEGMENTED CONTROLS & CHIPS
+     (กดแล้วตัวอักษรชัดเจน + สถานะมีสีแอคชั่นบ่งบอกชัดเจน)
+     ========================================================= */
+  .btn {
+    background: var(--active-bg) !important;
+    color: #ffffff !important;
+    border: 1px solid rgba(255, 255, 255, 0.35) !important;
+    border-radius: 12px !important;
+    font-weight: 600 !important;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.16) !important;
+  }
+  .btn:hover:not(:disabled) {
+    filter: brightness(1.08);
+    transform: translateY(-1px);
+  }
+  .btn2 {
+    background: var(--btn-surface) !important;
+    color: var(--ink) !important;
+    border: 1px solid var(--line) !important;
+    border-radius: 12px !important;
+    font-weight: 600 !important;
+  }
+  .btn2:hover:not(:disabled) {
+    background: var(--btn-surface-hover) !important;
+    color: var(--ink) !important;
+  }
+  .btn-del {
+    color: var(--bad) !important;
+    border-color: color-mix(in srgb, var(--bad) 45%, var(--line)) !important;
+  }
+  .btn-edit {
+    color: var(--wait) !important;
+    border-color: color-mix(in srgb, var(--wait) 45%, var(--line)) !important;
+  }
+
+  /* Segmented Control (รายวัน / รายสัปดาห์ / รายเดือน / ทั้งปี และ ปุ่มสถานะ) */
+  .seg {
+    background: var(--field);
+    padding: 3px;
+    border-radius: 14px;
+    border: 1px solid var(--line);
+    gap: 3px;
+  }
+  .seg button {
+    border: 1px solid transparent !important;
+    border-radius: 10px !important;
+    background: transparent !important;
+    color: var(--ink) !important;
+    font-weight: 600 !important;
+    transition: all 0.18s ease !important;
+  }
+  .seg button:hover:not([aria-pressed=true]) {
+    background: var(--btn-surface) !important;
+    color: var(--ink) !important;
+  }
+  /* Active state for period segmented buttons (รายวัน/รายสัปดาห์/รายเดือน/ปี) */
+  .seg button[aria-pressed=true] {
+    background: var(--active-bg) !important;
+    color: #ffffff !important;
+    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.22) !important;
+    border-color: rgba(255, 255, 255, 0.35) !important;
+  }
+
+  /* Distinct High-Contrast Action Colors for Status Buttons (รอติดตาม / กำลังดำเนินการ / ปิดประเด็นแล้ว) */
+  .seg button[data-s="รอติดตาม"] {
+    color: var(--wait) !important;
+  }
+  .seg button[data-s="รอติดตาม"][aria-pressed=true] {
+    background: linear-gradient(135deg, #d97706, #f59e0b) !important;
+    color: #ffffff !important;
+    box-shadow: 0 4px 12px rgba(217, 119, 6, 0.38) !important;
+  }
+  .seg button[data-s="กำลังดำเนินการ"] {
+    color: var(--prog) !important;
+  }
+  .seg button[data-s="กำลังดำเนินการ"][aria-pressed=true] {
+    background: linear-gradient(135deg, #0284c7, #0ea5e9) !important;
+    color: #ffffff !important;
+    box-shadow: 0 4px 12px rgba(2, 132, 199, 0.38) !important;
+  }
+  .seg button[data-s="ปิดประเด็นแล้ว"] {
+    color: var(--done) !important;
+  }
+  .seg button[data-s="ปิดประเด็นแล้ว"][aria-pressed=true] {
+    background: linear-gradient(135deg, #059669, #10b981) !important;
+    color: #ffffff !important;
+    box-shadow: 0 4px 12px rgba(5, 150, 105, 0.38) !important;
+  }
+
+  /* Filter Chip Buttons (ทั้งหมด / ยังไม่ปิดประเด็น / ปิดประเด็นแล้ว) */
+  .chipbtn {
+    background: var(--btn-surface) !important;
+    color: var(--ink) !important;
+    border: 1px solid var(--line) !important;
+    border-radius: 10px !important;
+    font-weight: 600 !important;
+  }
+  .chipbtn b {
+    color: var(--brand) !important;
+  }
+  .chipbtn:hover:not([aria-pressed=true]) {
+    background: var(--btn-surface-hover) !important;
+  }
+  .chipbtn[aria-pressed=true] {
+    background: var(--active-bg) !important;
+    color: #ffffff !important;
+    border-color: rgba(255, 255, 255, 0.4) !important;
+    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.2) !important;
+  }
+  .chipbtn[aria-pressed=true] b {
+    color: #ffffff !important;
+  }
+
+  /* =========================================================
+     FIX 3: EXPORT DASHBOARD DROPDOWN MENU (ไม่ทับซ้อน/ไม่ถูกการ์ดบัง)
+     ========================================================= */
+  .dash-ctrl-card {
+    position: relative;
+    z-index: 45 !important;
+    overflow: visible !important;
+  }
+  .menu, .dash-exp-menu {
+    position: absolute !important;
+    right: 0 !important;
+    top: calc(100% + 8px) !important;
+    z-index: 999 !important;
+    min-width: 17.5rem !important;
+    background: var(--menu-bg) !important;
+    color: var(--menu-fg) !important;
+    backdrop-filter: blur(24px) saturate(180%) !important;
+    -webkit-backdrop-filter: blur(24px) saturate(180%) !important;
+    border: 1px solid var(--line) !important;
+    border-radius: 14px !important;
+    box-shadow: 0 16px 40px rgba(15, 23, 42, 0.26) !important;
+    padding: 0.4rem !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 0.2rem !important;
+  }
+  .menu[hidden], .dash-exp-menu[hidden] {
+    display: none !important;
+  }
+  .menu button, .dash-exp-menu button {
+    display: flex !important;
+    align-items: center !important;
+    width: 100% !important;
+    text-align: left !important;
+    padding: 0.55rem 0.8rem !important;
+    border-radius: 10px !important;
+    font-size: 0.84rem !important;
+    font-weight: 600 !important;
+    color: var(--menu-fg) !important;
+    background: transparent !important;
+    line-height: 1.4 !important;
+    white-space: nowrap !important;
+    cursor: pointer !important;
+  }
+  .menu button:hover, .dash-exp-menu button:hover {
+    background: var(--menu-hover) !important;
+  }
+
+  /* Glass KPI, Tables, Chips & Floating Buttons */
+  .kpi {
+    background: var(--card) !important;
+    backdrop-filter: var(--glass-blur) !important;
+    -webkit-backdrop-filter: var(--glass-blur) !important;
+    border: 1px solid var(--line) !important;
+    border-radius: 20px !important;
+    box-shadow: var(--glass-shadow) !important;
+  }
+  .chip {
+    background: var(--btn-surface) !important;
+    color: var(--ink) !important;
+    border: 1px solid var(--line) !important;
+  }
+  .drop-bar {
+    background: var(--card) !important;
+    backdrop-filter: var(--glass-blur) !important;
+    border: 1.5px dashed var(--brand) !important;
+    border-radius: 18px !important;
+  }
+  .dtab {
+    border-color: var(--line) !important;
+  }
+  .dtab th {
+    background: var(--btn-surface) !important;
+    color: var(--ink) !important;
+    border-bottom: 1px solid var(--line) !important;
+  }
+  .dtab td {
+    border-bottom: 1px solid var(--line-soft) !important;
+    color: var(--ink) !important;
+  }
+  .dtab tr:nth-child(even) td {
+    background: rgba(255, 255, 255, 0.08) !important;
+  }
+  .dtab tr:hover td {
+    background: var(--brand-soft) !important;
+  }
+  .prog-box, .prog-item, .type-list-card, .closed-row {
+    background: var(--field) !important;
+    border-color: var(--line) !important;
+    color: var(--ink) !important;
+  }
+  .fab {
+    background: var(--menu-bg) !important;
+    color: var(--menu-fg) !important;
+    border: 1px solid var(--line) !important;
+    border-radius: 12px !important;
+  }
+  #topBtn {
+    background: var(--active-bg) !important;
+    color: #ffffff !important;
+  }
+
 </style>
 </head>
 <body>
-<header class="px-4 py-3" style="background:var(--hdr);color:var(--hdrfg)">
-  <div class="max-w-6xl mx-auto">
-    <h1 class="text-lg font-bold">🐾 ติดตามผลตรวจเวรวันหยุด</h1>
-    <p class="text-xs opacity-90">บริษัท ไอ-เทล คอร์ปอเรชั่น จำกัด (มหาชน) · มาตรฐาน 13 Zone (49 จุดตรวจ) · ซิงค์ผ่าน Firebase Cloud <span id="syncBadge" class="ml-1 px-2 rounded-full" style="background:rgba(255,255,255,.6)">⏳ กำลังเชื่อมต่อ…</span></p>
+<header class="app-header px-4 py-3.5">
+  <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2">
+    <div>
+      <div class="text-[11px] uppercase tracking-wider opacity-80 font-semibold">I-TAIL CORPORATION PUBLIC COMPANY LIMITED · FACILITY &amp; SITE OPERATIONS</div>
+      <h1 class="text-lg sm:text-xl font-bold tracking-tight mt-0.5">ระบบติดตามผลการตรวจเวรวันหยุด</h1>
+    </div>
+    <div class="flex flex-col sm:items-end gap-1.5 text-xs">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="opacity-90 hidden md:inline">โครงสร้างมาตรฐาน 13 Zone (49 จุดตรวจ)</span>
+        <span id="syncBadge" class="sync-pill">กำลังเชื่อมต่อฐานข้อมูล…</span>
+      </div>
+      <div class="theme-bar flex items-center gap-1.5" role="group" aria-label="เลือกโทนสี Glassmorphism">
+        <span class="opacity-85 font-medium">ธีมสี:</span>
+        <button type="button" class="th-dot" data-theme="indigo" title="1. Frost Indigo (ฟ้า-ครามโปร่งแสง)" style="background:linear-gradient(135deg,#818cf8,#38bdf8)"></button>
+        <button type="button" class="th-dot" data-theme="midnight" title="2. Midnight Frosted Glass (กระจกฝ้าดาร์กบลู)" style="background:linear-gradient(135deg,#0f172a,#3b82f6)"></button>
+        <button type="button" class="th-dot" data-theme="ocean" title="3. Ocean Breeze (ฟ้าคริสตัล)" style="background:linear-gradient(135deg,#0284c7,#2dd4bf)"></button>
+        <button type="button" class="th-dot" data-theme="emerald" title="4. Emerald Mint (เขียวมรกต)" style="background:linear-gradient(135deg,#059669,#34d399)"></button>
+        <button type="button" class="th-dot" data-theme="rose" title="5. Rose Quartz (ชมพูซอฟต์กลาส)" style="background:linear-gradient(135deg,#db2777,#f472b6)"></button>
+      </div>
+    </div>
   </div>
 </header>
-<nav class="border-b" style="border-color:var(--line)">
-  <div class="max-w-6xl mx-auto flex overflow-x-auto" role="tablist">
-    <button class="tab" data-v="day" role="tab">ผลตรวจ</button>
-    <button class="tab" data-v="stat" role="tab">สถิติ</button>
-    <button class="tab" data-v="manage" role="tab">หมวดหมู่ / ผู้รับผิดชอบ</button>
+
+<nav class="app-nav" aria-label="เมนูหลัก">
+  <div class="max-w-6xl mx-auto flex overflow-x-auto px-2 sm:px-4" role="tablist">
+    <button class="tab" data-v="day" role="tab">ผลการตรวจเวร</button>
+    <button class="tab" data-v="stat" role="tab">สถิติและรายงานสรุป</button>
+    <button class="tab" data-v="manage" role="tab">ตั้งค่าหมวดหมู่ / ผู้รับผิดชอบ</button>
   </div>
 </nav>
-<main class="max-w-6xl mx-auto p-3 sm:p-4 space-y-3">
-  <section id="stage" class="stage" aria-label="ฉากตกแต่ง"></section>
-  <label id="drop" class="card p-3 border-2 border-dashed block text-center cursor-pointer">
-    <input type="file" id="xl" accept=".xlsx,.xls" class="sr-only">
-    <b>แตะเพื่อเลือกไฟล์ตรวจเวร (Excel)</b> หรือลากมาวาง
-    <span class="block text-xs" style="color:var(--muted)">ค้นหาแถวหัวตารางอัตโนมัติ · แยกหมวดนอก Zone หลัก (เช่น ผู้รับเหมาเข้าพื้นที่ / Vcool) อัตโนมัติ · นำเข้าไฟล์ซ้ำได้โดยคงสถานะเดิม</span>
-  </label>
-  <details id="mapBox" class="card p-3 text-sm" hidden></details>
-  <div class="flex flex-wrap gap-2">
-    <button class="btn" id="exp">ส่งออกรายงานสรุป (PDF / Excel)</button>
-    <button class="btn2" id="tpl">ไฟล์ตัวอย่าง</button>
-    <button class="btn2" id="clr" style="color:var(--bad)">ล้างข้อมูลตรวจเวร</button>
+
+<main class="max-w-6xl mx-auto p-3 sm:p-5 space-y-4">
+  <div class="grid lg:grid-cols-[1fr_auto] gap-3 items-stretch">
+    <label id="drop" class="drop-bar px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 cursor-pointer">
+      <input type="file" id="xl" accept=".xlsx,.xls" class="sr-only">
+      <div>
+        <div class="font-semibold text-sm" style="color:var(--brand)">นำเข้าไฟล์บันทึกผลตรวจเวร (.xlsx / .xls)</div>
+        <div class="text-xs mt-0.5" style="color:var(--muted)">ค้นหาหัวตารางอัตโนมัติ · แยกหมวดนอก 13 Zone อัตโนมัติ · นำเข้าซ้ำได้โดยคงสถานะติดตามเดิม</div>
+      </div>
+      <span class="btn2 text-xs shrink-0 self-start sm:self-center">เลือกไฟล์ Excel</span>
+    </label>
+    <div class="flex flex-wrap items-center gap-2">
+      <button class="btn" id="exp">ส่งออกรายงาน (PDF / Excel)</button>
+      <button class="btn2" id="tpl">ไฟล์ตัวอย่าง</button>
+      <button class="btn2 btn-del" id="clr">ล้างข้อมูล</button>
+    </div>
   </div>
+
+  <details id="mapBox" class="card p-3 text-sm" hidden></details>
   <div id="view"></div>
 </main>
 
 <dialog id="lb" class="lb">
-  <div class="w-full h-full flex flex-col items-center justify-center p-2 text-white">
-    <div class="flex justify-between items-center w-full max-w-3xl mb-2"><span id="lbN"></span><button class="btn2" style="color:#000" id="lbX">ปิด ✕</button></div>
+  <div class="w-full h-full flex flex-col items-center justify-center p-3 text-white">
+    <div class="flex justify-between items-center w-full max-w-3xl mb-2">
+      <span id="lbN" class="text-sm font-medium"></span>
+      <button class="btn2" style="color:#0f172a;background:#fff" id="lbX">ปิดหน้าต่าง ✕</button>
+    </div>
     <div class="flex items-center gap-2 w-full max-w-3xl justify-center">
-      <button class="btn2" style="color:#000" id="lbP" aria-label="รูปก่อนหน้า">‹</button>
-      <img id="lbI" alt="รูปหลักฐาน" class="max-h-[78dvh] max-w-[76vw] object-contain rounded">
-      <button class="btn2" style="color:#000" id="lbNx" aria-label="รูปถัดไป">›</button>
+      <button class="btn2" style="color:#0f172a;background:#fff" id="lbP" aria-label="รูปก่อนหน้า">‹</button>
+      <img id="lbI" alt="รูปหลักฐาน" class="max-h-[78dvh] max-w-[76vw] object-contain rounded border border-slate-600">
+      <button class="btn2" style="color:#0f172a;background:#fff" id="lbNx" aria-label="รูปถัดไป">›</button>
     </div>
   </div>
 </dialog>
-<dialog id="expD" class="card p-4 w-[min(28rem,94vw)]" style="color:var(--ink)">
-  <h2 class="font-semibold mb-2">ส่งออกรายงานสรุป</h2>
-  <div class="space-y-2 text-sm">
-    <div class="grid grid-cols-2 gap-2">
-      <label>รูปแบบ<select id="eFmt" class="inp"><option value="pdf">PDF (พร้อมรูปภาพ)</option><option value="xlsx">Excel</option></select></label>
-      <label>แนวกระดาษ (PDF)<select id="eOri" class="inp"><option value="p">แนวตั้ง</option><option value="l">แนวนอน</option></select></label>
-      <label>ตั้งแต่วันที่<input type="date" id="eFrom" class="inp"></label>
-      <label>ถึงวันที่<input type="date" id="eTo" class="inp"></label>
+
+<dialog id="expD" class="card p-5 w-[min(29rem,94vw)]" style="color:var(--ink)">
+  <h2 class="font-bold text-base pb-2 mb-3" style="border-bottom:1px solid var(--line)">ส่งออกรายงานสรุปผลตรวจเวร</h2>
+  <div class="space-y-3 text-sm">
+    <div class="grid grid-cols-2 gap-2.5">
+      <label class="fld">รูปแบบไฟล์<select id="eFmt" class="inp"><option value="pdf">PDF (รายงานพร้อมรูปภาพ)</option><option value="xlsx">Excel (.xlsx)</option></select></label>
+      <label class="fld">แนวกระดาษ (PDF)<select id="eOri" class="inp"><option value="p">แนวตั้ง (Portrait)</option><option value="l">แนวนอน (Landscape)</option></select></label>
+      <label class="fld">ตั้งแต่วันที่<input type="date" id="eFrom" class="inp"></label>
+      <label class="fld">ถึงวันที่<input type="date" id="eTo" class="inp"></label>
     </div>
-    <label>ขอบเขตรายการ<select id="eScope" class="inp"><option value="all">ทุกรายการที่พบปัญหา</option><option value="open">เฉพาะงานค้าง (ยังไม่ปิดประเด็น)</option></select></label>
-    <label class="flex gap-2 items-center"><input type="checkbox" id="ePh" checked> แนบรูปภาพ (Before / After) ในรายงาน PDF</label>
-    <label class="flex gap-2 items-center"><input type="checkbox" id="eCols" checked> จัดรายการเป็น 2 คอลัมน์ (กระชับ ประหยัดหน้า)</label>
+    <label class="fld">ขอบเขตรายการ<select id="eScope" class="inp"><option value="all">ทุกรายการที่พบปัญหา</option><option value="open">เฉพาะงานค้าง (ยังไม่ปิดประเด็น)</option></select></label>
+    <label class="flex gap-2 items-center text-xs"><input type="checkbox" id="ePh" checked> แนบรูปภาพประกอบ (Before / After) ในรายงาน PDF</label>
+    <label class="flex gap-2 items-center text-xs"><input type="checkbox" id="eCols" checked> จัดรูปแบบรายการเป็น 2 คอลัมน์ (กระชับ ประหยัดหน้า)</label>
   </div>
-  <div class="flex justify-end gap-2 mt-3"><button class="btn2" id="eCancel">ปิด</button><button class="btn" id="eGo">ส่งออก</button></div>
+  <div class="flex justify-end gap-2 mt-4 pt-3" style="border-top:1px solid var(--line)">
+    <button class="btn2" id="eCancel">ยกเลิก</button>
+    <button class="btn" id="eGo">ดาวน์โหลดรายงาน</button>
+  </div>
 </dialog>
+
 <div class="fab-wrap" id="fab">
   <div id="jumpMenu" class="menu" role="menu" hidden></div>
-  <button class="fab" id="jumpBtn" hidden>📅 ไปยังวันที่</button>
-  <button class="fab" id="topBtn" hidden aria-label="กลับด้านบน">▲ กลับด้านบน</button>
+  <button class="fab" id="jumpBtn" hidden>ไปยังวันที่ตรวจ</button>
+  <button class="fab" id="topBtn" hidden aria-label="กลับด้านบน">▲ ด้านบน</button>
 </div>
+
 <dialog id="camD" class="card p-4 w-[min(34rem,94vw)]" style="color:var(--ink)">
-  <h2 class="font-semibold mb-2">📷 ถ่ายรูป</h2>
-  <video id="camV" autoplay playsinline muted style="width:100%;border-radius:14px;background:#0f172a;max-height:60vh"></video>
+  <h2 class="font-bold text-base mb-2">บันทึกภาพจากกล้อง</h2>
+  <video id="camV" autoplay playsinline muted style="width:100%;border-radius:4px;background:#0f172a;max-height:60vh"></video>
   <p id="camMsg" class="text-xs mt-2" style="color:var(--muted)"></p>
   <div class="flex flex-wrap justify-between gap-2 mt-3">
-    <button class="btn2" id="camSw">🔄 สลับกล้อง</button>
-    <div class="flex gap-2"><button class="btn2" id="camX">ปิด</button><button class="btn" id="camSnap">📸 ถ่ายรูป</button></div>
+    <button class="btn2" id="camSw">สลับกล้อง</button>
+    <div class="flex gap-2">
+      <button class="btn2" id="camX">ปิด</button>
+      <button class="btn" id="camSnap">ถ่ายภาพ</button>
+    </div>
   </div>
 </dialog>
-<dialog id="askD" class="card p-4 w-[min(24rem,92vw)]" style="color:var(--ink)">
-  <p id="askT" class="mb-3"></p>
-  <div class="flex justify-end gap-2"><button class="btn2" id="askN">ยกเลิก</button><button class="btn" id="askY">ตกลง</button></div>
+
+<dialog id="askD" class="card p-4 w-[min(25rem,92vw)]" style="color:var(--ink)">
+  <p id="askT" class="text-sm mb-4"></p>
+  <div class="flex justify-end gap-2">
+    <button class="btn2" id="askN">ยกเลิก</button>
+    <button class="btn" id="askY">ยืนยัน</button>
+  </div>
 </dialog>
-<div id="toast" class="fixed bottom-4 left-1/2 -translate-x-1/2 px-4 py-2 rounded-md text-sm hidden z-50 max-w-[92vw]" style="background:var(--ink);color:var(--paper)"></div>
+
+<div id="toast" class="fixed bottom-4 left-1/2 -translate-x-1/2 px-4 py-2.5 rounded text-sm font-medium hidden z-50 max-w-[92vw] shadow-lg" style="background:#0f172a;color:#f8fafc;border:1px solid #334155"></div>
 
 <script>
 const KEY = {rec:"itl3_records", cat:"itl3_categories", wk:"itl3_workers"};
@@ -333,34 +1375,34 @@ const WAIT = "รอติดตาม", PROG = "กำลังดำเนิ�
 const SC = {[WAIT]:"var(--wait)", [PROG]:"var(--prog)", [CLOSED]:"var(--done)"};
 const FALLBACK = "อื่นๆ";
 
-/* มาตรฐาน 13 Zone หลัก (รวม 49 จุดตรวจย่อย) */
+/* มาตรฐาน 13 Zone หลัก (รวม 49 จุดตรวจย่อย พร้อมระบุอาคารและชั้น) */
 const ZONE_MASTER = [
-  {id:"Zone1", pts:5, points:[
+  {id:"Zone1", desc:"Pilot Plant", pts:5, points:[
     "Pilot Plant ชั้น 1",
     "Pilot Plant ชั้น 2",
     "Pilot Plant ชั้น 3",
     "Pilot Plant ชั้น 4",
     "Pilot Plant ชั้น 5"
   ]},
-  {id:"Zone2", pts:3, points:[
+  {id:"Zone2", desc:"ITC 2.1 Office ชั้น 2", pts:3, points:[
     "พื้นที่อื่นๆ เช่น Meeting Room / ห้องครัว / ห้องน้ำ",
     "Office",
     "ห้อง Lab"
   ]},
-  {id:"Zone3", pts:4, points:[
+  {id:"Zone3", desc:"ITC 2.1 พื้นที่ส่วนกลาง ชั้น 2", pts:4, points:[
     "พื้นที่อื่นๆ เช่น ห้องน้ำ / ห้องฝากของ / ห้องโอ๊บเอี้ยม / ห้องพักผ่อนพนักงาน ชายและหญิง / Office HR",
     "ห้องผ้า",
     "โรงอาหาร",
     "ทางเดิน"
   ]},
-  {id:"Zone4", pts:5, points:[
+  {id:"Zone4", desc:"ITC 2.1 พื้นที่การผลิต ชั้น 2", pts:5, points:[
     "ห้องปล่อยกระป๋อง",
     "ช๊อปช่างด้านหลัง",
     "ห้อง Ink",
     "สโตร์",
     "ห้องชั่งสาร"
   ]},
-  {id:"Zone5", pts:9, points:[
+  {id:"Zone5", desc:"ITC 2.1 พื้นที่การผลิต ชั้น 1", pts:9, points:[
     "ทางเข้าไลน์ผลิตกลางไลน์",
     "ปลาสด",
     "เตรียมวัตถุดิบ Topping",
@@ -371,46 +1413,54 @@ const ZONE_MASTER = [
     "เช็คกระป๋อง",
     "ทางเดินลูกค้า"
   ]},
-  {id:"Zone6", pts:4, points:[
+  {id:"Zone6", desc:"ITC 2.2 พื้นที่การผลิต ชั้น 1", pts:4, points:[
     "เตรียมวัตถุดิบ + คลุกผสม",
     "บรรจุ",
     "Retort",
     "เช็คกระป๋อง"
   ]},
-  {id:"Zone7", pts:2, points:[
+  {id:"Zone7", desc:"ITC 2.2 พื้นที่ส่วนกลาง ชั้น 1.5", pts:2, points:[
     "พื้นที่อื่นๆ เช่น ห้องน้ำพนักงาน / ทางเดินลูกค้า / ห้องน้ำลูกค้า /Meeting Room / Office Fa",
     "ทางเดินเข้าไลน์ผลิต"
   ]},
-  {id:"Zone8", pts:4, points:[
+  {id:"Zone8", desc:"ITC 2.2 พื้นที่การผลิต ชั้น 2", pts:4, points:[
     "เตรียมวัตถุดิบ + คลุกผสม",
     "บรรจุ",
     "Retort",
     "เช็คกระป๋อง"
   ]},
-  {id:"Zone9", pts:3, points:[
+  {id:"Zone9", desc:"ITC 2.2 พื้นที่ส่วนกลาง ชั้น 2.5", pts:3, points:[
     "ทางเดินเข้าไลน์ผลิต",
     "พื้นที่อื่นๆ เช่น ห้องน้ำพนักงาน /ห้องน้ำลูกค้า /Meeting Room",
     "ทางเดินลูกค้า"
   ]},
-  {id:"Zone10", pts:4, points:[
+  {id:"Zone10", desc:"ITC 2.2 พื้นที่การผลิต ชั้น 3", pts:4, points:[
     "เช็คกระป๋อง",
     "Retort",
     "เตรียมวัตถุดิบ + คลุกผสม",
     "บรรจุ"
   ]},
-  {id:"Zone11", pts:4, points:[
+  {id:"Zone11", desc:"พื้นที่ปิดฉลาก 40 ไร่", pts:4, points:[
     "ห้องเย็น C",
     "สโตร์",
     "ลานโหลด",
     "ไลน์ปิดฉลาก"
   ]},
-  {id:"Zone12", pts:1, points:[
+  {id:"Zone12", desc:"ห้องเย็น ITC", pts:1, points:[
     "พื้นที่ห้องเย็น / จุดลงปลา คัดปลา"
   ]},
-  {id:"Zone13", pts:1, points:[
+  {id:"Zone13", desc:"พื้นที่รอบนอก", pts:1, points:[
     "พื้นที่รอบนอก ได้แก่ ป้อม รปภ.1-2 /จุดเก็บถังปลา / Boiler / ห้องขยะ /ลานจอดรถ"
   ]}
 ];
+const zoneDescOf = z => {
+  const m = ZONE_MASTER.find(x => x.id === z);
+  return m ? m.desc : "";
+};
+const zoneTitleOf = z => {
+  const m = ZONE_MASTER.find(x => x.id === z);
+  return m ? `${m.id} (${m.desc})` : String(z || "");
+};
 const TOTAL_ZONES = ZONE_MASTER.length;
 const TOTAL_POINTS = ZONE_MASTER.reduce((s, z) => s + z.pts, 0);
 
@@ -645,11 +1695,11 @@ function setSync(st, n) {
   const el = document.getElementById("syncBadge");
   if (!el) return;
   el.textContent = {
-    load:"⏳ กำลังเชื่อมต่อ Firebase…",
-    ok:`🟢 ซิงค์ Real-time · ${n ?? recs.length} รายการ`,
-    cache:"🟡 ออฟไลน์ — ใช้ข้อมูลในเครื่อง",
-    err:"🔴 เชื่อมต่อ Firebase ไม่ได้",
-    local:"💾 โหมดเครื่องนี้ (ไม่มี Firebase)"
+    load:"กำลังเชื่อมต่อฐานข้อมูล…",
+    ok:`เชื่อมต่อฐานข้อมูลแล้ว · ${n ?? recs.length} รายการ`,
+    cache:"โหมดออฟไลน์ · ใช้ข้อมูลในเครื่อง",
+    err:"เชื่อมต่อฐานข้อมูลขัดข้อง",
+    local:"โหมดบันทึกในเครื่อง"
   }[st] || "";
 }
 async function commitOps(ops) {
@@ -1028,8 +2078,9 @@ $("#tpl").onclick = () => {
 };
 
 /* ===== สถานะหน้าจอ ===== */
-let statKey = "", sortAsc = false, tStatus = "all", tDate = "", tSort = "date", expMenu = false;
-let typeMode = "chart"; // "chart" | "list"
+let statKey = "", sortAsc = false, tStatus = "all", tDate = "", tSort = "date", expMenu = false, tPage = 1;
+const T_PAGE_SIZE = 10;
+let typeMode = "chart";
 let view = "day", per = "month", q = "", fst = "", fz = "", fa = "", fc = "", showOk = true, ptq = "";
 const editSubs = new Set();
 const byOpen = (a, b) => (effStatus(a) === CLOSED) - (effStatus(b) === CLOSED) || (a.ticket || "").localeCompare(b.ticket || "");
@@ -1045,15 +2096,9 @@ const opt = (arr, cur, blank) => (blank !== undefined ? `<option value="">${blan
 function render() {
   document.querySelectorAll(".tab").forEach(b => b.setAttribute("aria-selected", b.dataset.v === view));
   const vw = $("#view");
-  $("#stage").hidden = view !== "day";
   vw.classList.toggle("anim", animNext); animNext = false;
   try {
-    try {
     vw.innerHTML = view === "day" ? vDay() : view === "stat" ? vStat() : vManage();
-  } catch (err) {
-    console.error("Render error:", err);
-    vw.innerHTML = `<div class="card p-4" style="color:var(--bad)"><b>แสดงผลหน้านี้ไม่สำเร็จ:</b> ${esc(err && err.message ? err.message : err)}</div>`;
-  }
   } catch (err) {
     console.error("Render error:", err);
     vw.innerHTML = `<div class="card p-4" style="color:var(--bad)"><b>แสดงผลหน้านี้ไม่สำเร็จ:</b> ${esc(err && err.message ? err.message : err)}</div>`;
@@ -1081,22 +2126,22 @@ function vDay() {
       const ab = abn.filter(r => (!fst || effStatus(r) === fst) && zm(r) && (!fc || r.category === fc) && (!nq || norm([r.ticket, r.detail, r.area, r.zone, r.entryType, r.inspector, r.type, r.note, r.stamp, r.subs.map(s => s.text + " " + (s.note || "")).join()].join()).includes(nq))).sort(byOpen);
       const ok = !fst && !fc && showOk ? all.filter(r => r.result === "ok" && zm(r) && (!nq || norm(ptKey(r) + r.inspector + r.stamp).includes(nq))) : [];
       if (!ab.length && !ok.length) return "";
-      body = `<div class="p-4 space-y-4" style="border-top:1px solid var(--line)">
-        <div class="grid lg:grid-cols-2 gap-4">${ab.filter(r => effStatus(r) !== CLOSED).map(card).join("")}</div>
-        ${ab.some(r => effStatus(r) === CLOSED) ? `<div class="space-y-2"><p class="text-xs font-semibold" style="color:var(--muted)">ปิดประเด็นแล้ว (${ab.filter(r => effStatus(r) === CLOSED).length}) — คลิกแถวเพื่อดูรายละเอียด</p>${ab.filter(r => effStatus(r) === CLOSED).map(card).join("")}</div>` : ""}
-        ${ok.length ? `<div><h3 class="text-sm font-semibold mb-1" style="color:var(--done)">ไม่พบสิ่งผิดปกติ (${ok.length} จุด)</h3>${ok.map(r => `<div class="flex flex-wrap justify-between gap-2 text-sm py-1.5" style="border-bottom:1px solid var(--line)"><span>✓ <b>${esc(canonZone(r.zone, r.area, r.entryType))}</b> · ${esc(r.area || "-")} <span class="text-xs" style="color:var(--muted)">— ${esc(r.detail && r.detail !== "-" ? r.detail : "ตรวจปกติ / ไม่พบสิ่งผิดปกติ")}</span></span><span class="text-xs" style="color:var(--muted)">${esc(r.inspector)}${r.stamp ? " · " + esc(r.stamp) : ""}</span></div>`).join("")}</div>` : ""}
+      body = `<div class="p-4 space-y-4" style="border-top:1px solid var(--line);background:var(--paper)">
+        <div class="grid lg:grid-cols-2 gap-3.5">${ab.filter(r => effStatus(r) !== CLOSED).map(card).join("")}</div>
+        ${ab.some(r => effStatus(r) === CLOSED) ? `<div class="space-y-2 pt-2"><p class="text-xs font-bold uppercase tracking-wide" style="color:var(--muted)">รายการที่ปิดประเด็นแล้ว (${ab.filter(r => effStatus(r) === CLOSED).length}) — คลิกแถวเพื่อดูรายละเอียด</p>${ab.filter(r => effStatus(r) === CLOSED).map(card).join("")}</div>` : ""}
+        ${ok.length ? `<div class="card p-3"><h3 class="text-xs font-bold uppercase tracking-wide mb-2" style="color:var(--done)">จุดตรวจที่ปกติ / ไม่พบสิ่งผิดปกติ (${ok.length} จุด)</h3>${ok.map(r => `<div class="flex flex-wrap justify-between gap-2 text-sm py-1.5" style="border-bottom:1px solid var(--line-soft)"><span>✓ <b>${esc(canonZone(r.zone, r.area, r.entryType))}</b> · ${esc(r.area || "-")} <span class="text-xs" style="color:var(--muted)">— ${esc(r.detail && r.detail !== "-" ? r.detail : "ปกติ")}</span></span><span class="text-xs" style="color:var(--muted)">ผู้ตรวจ: ${esc(r.inspector)}${r.stamp ? " · " + esc(r.stamp) : ""}</span></div>`).join("")}</div>` : ""}
       </div>`;
     }
     const hdr = editDate === d
-      ? `<div class="p-4 flex flex-wrap items-center gap-2"><input type="date" id="dateIn" class="inp" style="width:auto" value="${d}" aria-label="วันที่ใหม่"><button class="btn" data-act="datesave" data-d="${d}">บันทึกวันที่</button><button class="btn2" data-act="datecancel">ยกเลิก</button></div>`
-      : `<div class="p-4 flex flex-wrap items-center justify-between gap-2">
+      ? `<div class="p-3.5 flex flex-wrap items-center gap-2"><input type="date" id="dateIn" class="inp" style="width:auto" value="${d}" aria-label="วันที่ใหม่"><button class="btn" data-act="datesave" data-d="${d}">บันทึกวันที่</button><button class="btn2" data-act="datecancel">ยกเลิก</button></div>`
+      : `<div class="p-3.5 flex flex-wrap items-center justify-between gap-2" style="background:var(--card)">
           <div class="flex items-center gap-2">
-            <button class="px-1" data-act="day" data-d="${d}" aria-expanded="${isOpen || filtering}" aria-label="ย่อ/ขยาย">${isOpen || filtering ? "▾" : "▸"}</button>
-            <button class="text-base font-bold underline decoration-dotted" data-act="dateedit" data-d="${d}" title="คลิกเพื่อแก้ไขวันที่ของกลุ่มนี้">${fmtD(d)} <span class="text-xs">✎</span></button>
-            <button class="btn2 btn-del text-xs" style="min-height:2rem;padding:.15rem .6rem" data-act="daydel" data-d="${d}" title="ลบข้อมูลวันที่นี้" aria-label="ลบข้อมูลวันที่นี้">🗑</button>
+            <button class="px-1.5 py-0.5 rounded border text-xs" style="border-color:var(--line);color:var(--ink-soft)" data-act="day" data-d="${d}" aria-expanded="${isOpen || filtering}" aria-label="ย่อ/ขยาย">${isOpen || filtering ? "▾" : "▸"}</button>
+            <button class="text-base font-bold hover:underline" style="color:var(--ink)" data-act="dateedit" data-d="${d}" title="คลิกเพื่อแก้ไขวันที่ของกลุ่มนี้">${fmtD(d)} <span class="text-xs font-normal" style="color:var(--muted)">✎</span></button>
+            <button class="btn2 btn-del text-xs" style="min-height:1.9rem;padding:.15rem .55rem" data-act="daydel" data-d="${d}" title="ลบข้อมูลวันที่นี้" aria-label="ลบข้อมูลวันที่นี้">ลบชุดข้อมูล</button>
           </div>
           <button class="text-left" data-act="day" data-d="${d}">
-            <span class="text-sm">ตรวจ 13 Zone (${mainRows.length}/${TOTAL_POINTS} จุด)${extraRows.length ? ` · นอกหมวด ${extraRows.length}` : ""} · พบปัญหา <b style="color:${abn.length ? "var(--bad)" : "var(--done)"}">${abn.length}</b> (${pct(abn.length, all.length)}%)${open ? ` · <b style="color:var(--wait)">ค้าง ${open}</b>` : abn.length ? ` · <b style="color:var(--done)">ปิดครบ</b>` : ""}</span>
+            <span class="text-xs sm:text-sm" style="color:var(--ink-soft)">ตรวจ 13 Zone (<b>${mainRows.length}/${TOTAL_POINTS}</b> จุด)${extraRows.length ? ` · นอกหมวด ${extraRows.length}` : ""} · พบปัญหา <b style="color:${abn.length ? "var(--bad)" : "var(--done)"}">${abn.length}</b> (${pct(abn.length, all.length)}%)${open ? ` · <b style="color:var(--wait)">คงค้าง ${open}</b>` : abn.length ? ` · <b style="color:var(--done)">ปิดประเด็นครบถ้วน</b>` : ""}</span>
           </button>
         </div>`;
     return `<section class="card overflow-hidden" data-dayhdr="${d}">${hdr}${body}</section>`;
@@ -1111,39 +2156,39 @@ function vDay() {
   })();
   const as = masterPtsForZone;
   const cs = [...new Set(recs.map(r => r.category).filter(Boolean))].sort();
-  return `<div class="card p-4 grid grid-cols-2 sm:grid-cols-6 gap-3 mb-4">
-    <input type="search" id="q" class="inp col-span-2" placeholder="ค้นหา เลขที่ใบงาน / Zone / จุดตรวจ / รายละเอียด" value="${esc(q)}">
+  return `<div class="card p-3.5 grid grid-cols-2 sm:grid-cols-6 gap-2.5 mb-4">
+    <input type="search" id="q" class="inp col-span-2" placeholder="ค้นหาเลขที่ใบงาน / Zone / จุดตรวจ / รายละเอียด" value="${esc(q)}">
     <select id="fst" class="inp" aria-label="สถานะ"><option value="">ทุกสถานะ</option>${STATUS.map(s => `<option ${s === fst ? "selected" : ""}>${s}</option>`).join("")}</select>
-    <select id="fz" class="inp" aria-label="ตัวกรองโซน (Zone)"><option value="">ทุกโซน (Zone1–Zone13)</option>${allZoneVals.map(z => `<option ${z === fz ? "selected" : ""}>${esc(z)}</option>`).join("")}</select>
+    <select id="fz" class="inp" aria-label="ตัวกรองโซน (Zone)"><option value="">ทุกโซน (Zone1–Zone13)</option>${ZONE_MASTER.map(z => `<option value="${esc(z.id)}" ${z.id === fz ? "selected" : ""}>${esc(z.id)} · ${esc(z.desc)}</option>`).join("")}</select>
     <select id="fa" class="inp" aria-label="ตัวกรองจุดตรวจย่อย"><option value="">ทุกจุดตรวจย่อย</option>${as.map(z => `<option ${z === fa ? "selected" : ""}>${esc(z)}</option>`).join("")}</select>
     <select id="fc" class="inp" aria-label="ค้นหาตามหมวดหมู่"><option value="">ทุกหมวดหมู่</option>${cs.map(c => `<option ${c === fc ? "selected" : ""}>${esc(c)}</option>`).join("")}</select>
-    <label class="flex items-center gap-2 text-sm"><input type="checkbox" id="showOk" ${showOk ? "checked" : ""}> แสดงจุดที่ปกติ</label>
+    <label class="flex items-center gap-2 text-xs sm:text-sm col-span-2 sm:col-span-6 pt-1" style="color:var(--ink-soft)"><input type="checkbox" id="showOk" ${showOk ? "checked" : ""}> แสดงรายการจุดตรวจที่ปกติ / ไม่พบสิ่งผิดปกติ</label>
   </div>
-  <div class="space-y-4">${html || `<p class="card p-4" style="color:var(--muted)">${recs.length ? "ไม่พบรายการตามตัวกรอง" : !synced ? "⏳ กำลังโหลดข้อมูลจาก Firebase…" : "🐶🐱 ยังไม่มีข้อมูล — อัปโหลดไฟล์ตรวจเวรด้านบน ทุกเครื่องจะเห็นข้อมูลตรงกันทันที"}</p>`}</div>`;
+  <div class="space-y-3">${html || `<div class="card p-6 text-center text-sm" style="color:var(--muted)">${recs.length ? "ไม่พบรายการตามเงื่อนไขที่กรอง" : !synced ? "กำลังโหลดข้อมูลจากฐานข้อมูล…" : "ยังไม่มีรายการบันทึกผลตรวจเวร — กรุณานำเข้าไฟล์ Excel ด้านบนเพื่อเริ่มต้น"}</div>`}</div>`;
 }
 
 const zone = (dz, arr, title, color) => {
-  const tone = /done/.test(color) ? "mint" : "lav", ico = tone === "mint" ? "✅" : "📷";
+  const tone = /done/.test(color) ? "mint" : "lav";
   return `<div data-drop="${dz}" tabindex="0" class="zone sec sec-${tone}" aria-label="${title}">
   <div class="flex flex-wrap items-center justify-between gap-2">
-    <div class="sec-t"><i>${ico}</i>${title} <small>${arr.length} รูป</small></div>
-    <div class="flex flex-wrap gap-1">
-      <label class="btn2 text-xs cursor-pointer" style="min-height:2rem;padding:.2rem .7rem">📁 เลือกรูป<input type="file" accept="image/*" multiple class="sr-only" data-addfile="${dz}"></label>
-      <button class="btn2 text-xs" style="min-height:2rem;padding:.2rem .7rem" data-act="cam" data-dz="${dz}">📷 ถ่ายรูป</button>
+    <div class="sec-t">${title} <small>(${arr.length} ภาพ)</small></div>
+    <div class="flex flex-wrap gap-1.5">
+      <label class="btn2 text-xs cursor-pointer" style="min-height:1.95rem;padding:.15rem .65rem">แนบไฟล์รูป<input type="file" accept="image/*" multiple class="sr-only" data-addfile="${dz}"></label>
+      <button class="btn2 text-xs" style="min-height:1.95rem;padding:.15rem .65rem" data-act="cam" data-dz="${dz}">ถ่ายภาพ</button>
       <input type="file" accept="image/*" capture="environment" class="sr-only" data-addfile="${dz}" aria-label="ถ่ายรูปด้วยกล้อง">
     </div>
   </div>
-  ${arr.length ? `<div class="thumbs">${arr.map((u, i) => `<div class="thumb"><button class="photo" data-act="ph" data-dz="${dz}" data-i="${i}" aria-label="ดูรูปที่ ${i + 1}" title="คลิกเพื่อดูรูปใหญ่"><img src="${esc(u)}" alt="${title} ${i + 1}" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:'โหลดรูปไม่ได้',className:'text-xs p-1 block'}))"></button><button class="thumb-x" data-act="delph" data-dz="${dz}" data-i="${i}" aria-label="ลบรูปที่ ${i + 1}" title="ลบรูปนี้">✕</button></div>`).join("")}</div>`
-   : `<div class="dz-hint">ลากรูปมาวาง · กด Ctrl+V วางรูปที่คัดลอก · หรือใช้ปุ่มด้านบน</div>`}
-  <div class="flex gap-2 items-center"><input class="inp" data-url="1" placeholder="🔗 วางลิงก์รูป https://… แล้วกด Enter" aria-label="ลิงก์รูปภาพ"><button class="btn2" data-act="addurl" data-dz="${dz}">เพิ่มลิงก์</button></div>
+  ${arr.length ? `<div class="thumbs">${arr.map((u, i) => `<div class="thumb"><button class="photo" data-act="ph" data-dz="${dz}" data-i="${i}" aria-label="ดูรูปที่ ${i + 1}" title="คลิกเพื่อขยายภาพ"><img src="${esc(u)}" alt="${title} ${i + 1}" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:'โหลดรูปไม่ได้',className:'text-xs p-1 block'}))"></button><button class="thumb-x" data-act="delph" data-dz="${dz}" data-i="${i}" aria-label="ลบรูปที่ ${i + 1}" title="ลบรูปนี้">✕</button></div>`).join("")}</div>`
+   : `<div class="dz-hint">ลากไฟล์รูปภาพมาวาง · กด Ctrl+V เพื่อวางภาพ · หรือใช้ปุ่มด้านบน</div>`}
+  <div class="flex gap-2 items-center"><input class="inp" data-url="1" placeholder="วางลิงก์รูปภาพ https://… แล้วกด Enter" aria-label="ลิงก์รูปภาพ"><button class="btn2 text-xs" data-act="addurl" data-dz="${dz}">เพิ่มลิงก์</button></div>
 </div>`;
 };
 
 function closedRow(x) {
   const subs = x.subs, sum = subs.length ? `ข้อย่อย ${subs.filter(s => s.status === CLOSED).length}/${subs.length} · ${subs.map(s => s.text).join(" / ")}` : (x.detail || "-"), ca = closedAtOf(x);
   return `<article class="card closed-row ${flashId === x.id ? "flash" : ""}" data-id="${x.id}"><button class="w-full text-left flex flex-wrap items-center gap-x-3 gap-y-1" data-act="cardtoggle" data-id="${x.id}" aria-expanded="false" aria-label="ขยายรายละเอียด ${esc(x.ticket)}">
-    <span class="pill" style="background:var(--done)">✓ ปิดประเด็นแล้ว</span><b class="font-mono text-sm">${esc(x.ticket)}</b><span class="text-sm font-semibold">${esc(ptKey(x))}</span>
-    <span class="text-sm trunc" style="color:var(--muted);flex:1;min-width:8rem">${esc(sum)}</span>${ca ? `<span class="text-xs" style="color:var(--done)">${fmtT(ca)}</span>` : ""}<span aria-hidden="true" style="color:var(--muted)">▸</span></button></article>`;
+    <span class="pill" style="background:var(--done)">✓ ปิดประเด็นแล้ว</span><b class="font-mono text-xs sm:text-sm">${esc(x.ticket)}</b><span class="text-sm font-semibold">${esc(ptKey(x))}</span>
+    <span class="text-xs sm:text-sm trunc" style="color:var(--muted);flex:1;min-width:8rem">${esc(sum)}</span>${ca ? `<span class="text-xs" style="color:var(--done)">ปิดเมื่อ ${fmtT(ca)}</span>` : ""}<span aria-hidden="true" style="color:var(--muted)">▸</span></button></article>`;
 }
 const late = x => !!x.due && effStatus(x) !== CLOSED && x.due < new Date().toLocaleDateString("sv");
 
@@ -1153,47 +2198,47 @@ function card(x) {
   const sub = (s, i) => {
     const cl = s.status === CLOSED, ed = editSubs.has(s.id);
     const dr = drafts.get(s.id) || {text:s.text || "", note:s.note || ""}, ro = ed ? "" : "readonly";
-    return `<div class="p-4 rounded-2xl space-y-3" style="border:1px solid var(--line);border-left:4px solid ${SC[s.status]};${ed ? "background:color-mix(in srgb,var(--prog) 8%,var(--card))" : cl ? "background:color-mix(in srgb,var(--done) 10%,var(--card))" : ""}">
-      <div class="flex gap-2 items-start"><span class="text-sm pt-2 w-5 shrink-0" style="${cl ? "color:var(--done);font-weight:700" : ""}">${cl ? "✓" : (i + 1) + "."}</span>
+    return `<div class="p-3.5 rounded space-y-2.5" style="background:var(--card);border:1px solid var(--line);border-left:3.5px solid ${SC[s.status]}">
+      <div class="flex gap-2 items-start"><span class="text-sm pt-2 w-5 shrink-0 font-bold" style="${cl ? "color:var(--done)" : ""}">${cl ? "✓" : (i + 1) + "."}</span>
         <textarea rows="2" class="inp" style="${cl && !ed ? "text-decoration:line-through;color:var(--muted)" : ""}" data-f="subtext" data-sid="${s.id}" ${ro} aria-label="ข้อ ${i + 1}">${esc(dr.text)}</textarea></div>
-      <textarea rows="2" class="inp" data-f="subnote" data-sid="${s.id}" ${ro} placeholder="รายละเอียดการดำเนินการข้อ ${i + 1}">${esc(dr.note)}</textarea>
+      <textarea rows="2" class="inp" data-f="subnote" data-sid="${s.id}" ${ro} placeholder="รายละเอียดการดำเนินการแก้ไขข้อ ${i + 1}">${esc(dr.note)}</textarea>
       <div class="flex flex-wrap items-center gap-2">
         <select class="inp" style="width:auto" data-f="substatus" data-sid="${s.id}" ${cl && !ed ? "disabled" : ""} aria-label="สถานะข้อ ${i + 1}">${STATUS.map(o => `<option ${o === s.status ? "selected" : ""}>${o}</option>`).join("")}</select>
         ${cl ? `<span class="pill" style="background:var(--done)">✓ ปิดประเด็นแล้ว</span>` : ""}${s.closedAt ? `<span class="text-xs" style="color:var(--done)">ปิดเมื่อ ${fmtT(s.closedAt)}</span>` : ""}
-        <span class="ml-auto flex gap-2">${ed ? `<button class="btn btn-ok text-sm" data-act="subsave" data-id="${x.id}" data-sid="${s.id}">💾 บันทึก</button><button class="btn2 text-sm" data-act="subcancel" data-id="${x.id}" data-sid="${s.id}">ยกเลิก</button>`
-          : `<button class="btn2 btn-edit text-xs" data-act="editsub" data-id="${x.id}" data-sid="${s.id}">✎ แก้ไข</button><button class="btn2 btn-del text-xs" data-act="delsub" data-id="${x.id}" data-sid="${s.id}" ${cl ? "disabled" : ""}>ลบข้อ</button>`}</span></div>
-      ${ed ? `<p class="text-xs" style="color:var(--prog)">กำลังแก้ไข — ข้อความจะยังไม่ถูกบันทึกจนกว่าจะกด “บันทึก”</p>` : ""}
-      ${zone(`${x.id}|${s.id}|after`, s.after || [], "รูปหลังแก้ไข (After)", "var(--done)", true)}</div>`;
+        <span class="ml-auto flex gap-1.5">${ed ? `<button class="btn btn-ok text-xs" data-act="subsave" data-id="${x.id}" data-sid="${s.id}">บันทึก</button><button class="btn2 text-xs" data-act="subcancel" data-id="${x.id}" data-sid="${s.id}">ยกเลิก</button>`
+          : `<button class="btn2 btn-edit text-xs" data-act="editsub" data-id="${x.id}" data-sid="${s.id}">แก้ไข</button><button class="btn2 btn-del text-xs" data-act="delsub" data-id="${x.id}" data-sid="${s.id}" ${cl ? "disabled" : ""}>ลบข้อ</button>`}</span></div>
+      ${ed ? `<p class="text-xs" style="color:var(--prog)">อยู่ระหว่างแก้ไข — กรุณากดปุ่ม “บันทึก” เพื่อยืนยันข้อมูล</p>` : ""}
+      ${zone(`${x.id}|${s.id}|after`, s.after || [], "ภาพถ่ายหลังดำเนินการแก้ไข (After)", "var(--done)", true)}</div>`;
   };
-  const chip = (cls, ico, t) => t ? `<span class="chip ${cls}">${ico} ${esc(t)}</span>` : "";
+  const chip = (cls, lbl, t) => t ? `<span class="chip ${cls}"><span style="color:var(--muted)">${lbl}:</span> <b>${esc(t)}</b></span>` : "";
   const zc = canonZone(x.zone, x.area, x.entryType), ac = x.area && x.area !== "-" ? x.area : "";
   const zoneOptions = ZONE_MASTER.map(z => z.id);
-  return `<article class="card tk ${flashId === x.id ? "flash" : ""}" data-id="${x.id}" style="border-left:5px solid ${SC[st]};${done ? "opacity:.92" : ""}">
-    <div class="tk-head"><b class="font-mono text-sm">${x.order ? "#" + x.order + " · " : ""}${done ? "✓ " : ""}${esc(x.ticket)}</b>
-      <span class="flex flex-wrap items-center gap-2"><button class="btn2 text-xs" data-act="gotoday" data-d="${x.date}" title="เลื่อนกลับไปหัวข้อวันที่นี้" aria-label="กลับไปหัวข้อวันที่ ${esc(fmtD(x.date))}">⤴ ${fmtD(x.date)}</button>${done ? `<button class="btn2 text-xs" data-act="cardtoggle" data-id="${x.id}" aria-expanded="true">▴ ย่อการ์ด</button>` : ""}${late(x) ? `<span class="pill" style="background:var(--bad)">เกินกำหนด</span>` : ""}${statusPill(st)}</span></div>
+  return `<article class="card tk ${flashId === x.id ? "flash" : ""}" data-id="${x.id}" style="border-left:4px solid ${SC[st]};${done ? "opacity:.94" : ""}">
+    <div class="tk-head"><b class="font-mono text-xs sm:text-sm">${x.order ? "#" + x.order + " · " : ""}${done ? "✓ " : ""}${esc(x.ticket)}</b>
+      <span class="flex flex-wrap items-center gap-1.5"><button class="btn2 text-xs" style="min-height:1.9rem;padding:.15rem .55rem" data-act="gotoday" data-d="${x.date}" title="เลื่อนกลับไปหัวข้อวันที่นี้">⤴ ${fmtD(x.date)}</button>${done ? `<button class="btn2 text-xs" style="min-height:1.9rem;padding:.15rem .55rem" data-act="cardtoggle" data-id="${x.id}" aria-expanded="true">▴ ย่อรายการ</button>` : ""}${late(x) ? `<span class="pill" style="background:var(--bad)">เกินกำหนด</span>` : ""}${statusPill(st)}</span></div>
     <div class="tk-body">
-      <div><h3 class="font-semibold text-base mb-2">${esc(ac || zc || "ไม่ระบุพื้นที่")}</h3>
-        <div class="chips">${chip("c-blue", "📍", zc)}${x.entryType && x.entryType !== "ตรวจพื้นที่" ? chip("c-pink", "🏷️", "ประเภท: " + x.entryType) : ""}${chip("c-pink", "⚠️", x.type && x.type !== "-" ? x.type : "")}${chip("c-lav", "👤", "ผู้ตรวจ " + (x.inspector || "-"))}${x.duty && x.duty !== x.inspector ? chip("c-lav", "🧹", "ผู้ปฏิบัติงาน " + x.duty) : ""}${x.worker ? chip("c-blue", "🛠️", "ผู้รับผิดชอบ " + x.worker) : ""}${x.pdf ? chip("c-gray", "📄", "หน้า PDF " + x.pdf) : ""}${x.stamp ? chip("c-gray", "🕒", "บันทึก " + x.stamp) : ""}</div></div>
-      ${subs.length ? "" : `<section class="sec sec-blue"><div class="sec-t"><i>📝</i>รายละเอียดที่พบ <small>แก้ไขพิมพ์ทับได้ · บันทึกอัตโนมัติ</small></div><textarea class="inp" rows="3" data-f="detail" aria-label="รายละเอียดที่พบ">${esc(x.detail)}</textarea></section>`}
-      ${zone(`${x.id}||photos`, x.photos, "รูปภาพหลักฐาน (Before)", "var(--wait)", false)}
+      <div><h3 class="font-bold text-base mb-2" style="color:var(--ink)">${esc(ac || zc || "ไม่ระบุพื้นที่")}</h3>
+        <div class="chips">${chip("c-blue", "พื้นที่", zoneTitleOf(zc))}${x.entryType && x.entryType !== "ตรวจพื้นที่" ? chip("c-pink", "ประเภท", x.entryType) : ""}${chip("c-pink", "ปัญหา", x.type && x.type !== "-" ? x.type : "")}${chip("c-lav", "ผู้ตรวจ", x.inspector || "-")}${x.duty && x.duty !== x.inspector ? chip("c-lav", "ผู้ปฏิบัติงาน", x.duty) : ""}${x.worker ? chip("c-blue", "ผู้รับผิดชอบ", x.worker) : ""}${x.pdf ? chip("c-gray", "หน้า PDF", x.pdf) : ""}${x.stamp ? chip("c-gray", "บันทึก", x.stamp) : ""}</div></div>
+      ${subs.length ? "" : `<section class="sec sec-blue"><div class="sec-t">รายละเอียดสิ่งที่พบ <small>แก้ไขได้ · บันทึกอัตโนมัติ</small></div><textarea class="inp" rows="3" data-f="detail" aria-label="รายละเอียดที่พบ">${esc(x.detail)}</textarea></section>`}
+      ${zone(`${x.id}||photos`, x.photos, "ภาพถ่ายหลักฐานก่อนแก้ไข (Before)", "var(--wait)", false)}
       ${x.orig ? `<p class="text-xs" style="color:var(--muted)">รูปประกอบจากต้นฉบับ: ${/^https?:\/\/\S+$/.test(x.orig) ? `<a class="underline" style="color:var(--brand)" href="${esc(x.orig)}" target="_blank" rel="noopener">${esc(x.orig)}</a>` : esc(x.orig)}</p>` : ""}
-      ${subs.length ? "" : zone(`${x.id}||after`, x.after || [], "รูปหลังแก้ไข (After)", "var(--done)", true)}
-      ${!subs.length && x.afterNote ? `<p class="text-xs" style="color:var(--muted)">หมายเหตุรูปหลังแก้ไข: ${esc(x.afterNote)}</p>` : ""}
-      <section class="sec sec-pink"><div class="sec-t"><i>🔧</i>การแก้ไข ณ จุดตรวจ <small>แก้ไขทันที · บันทึกอัตโนมัติ</small></div><textarea class="inp" rows="2" data-f="onsite" placeholder="สิ่งที่แก้ไขทันที ณ จุดตรวจ" aria-label="การแก้ไข ณ จุดตรวจ">${esc(x.onsite)}</textarea></section>
-      <section class="sec sec-blue"><div class="sec-t"><i>🗂</i>การติดตามผล</div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          <label class="fld">Zone (แก้ไขได้)<select class="inp" data-f="zone" aria-label="แก้ไข Zone">${zoneOptions.map(z => `<option value="${esc(z)}" ${z === zc ? "selected" : ""}>${esc(z)}</option>`).join("")}</select></label>
-          <label class="fld">หมวดหมู่<select class="inp" data-f="category">${opt(cats.map(c => c.name), x.category)}</select></label>
+      ${subs.length ? "" : zone(`${x.id}||after`, x.after || [], "ภาพถ่ายหลังดำเนินการแก้ไข (After)", "var(--done)", true)}
+      ${!subs.length && x.afterNote ? `<p class="text-xs" style="color:var(--muted)">หมายเหตุภาพหลังแก้ไข: ${esc(x.afterNote)}</p>` : ""}
+      <section class="sec sec-pink"><div class="sec-t">การแก้ไขเบื้องต้น ณ จุดตรวจ <small>บันทึกอัตโนมัติ</small></div><textarea class="inp" rows="2" data-f="onsite" placeholder="ระบุการแก้ไขเบื้องต้น ณ จุดตรวจ" aria-label="การแก้ไข ณ จุดตรวจ">${esc(x.onsite)}</textarea></section>
+      <section class="sec sec-blue"><div class="sec-t">การติดตามผลและผู้รับผิดชอบ</div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+          <label class="fld">โซนหลัก (Zone)<select class="inp" data-f="zone" aria-label="แก้ไข Zone">${ZONE_MASTER.map(z => `<option value="${esc(z.id)}" ${z.id === zc ? "selected" : ""}>${esc(z.id)} · ${esc(z.desc)}</option>`).join("")}</select></label>
+          <label class="fld">หมวดหมู่ปัญหา<select class="inp" data-f="category">${opt(cats.map(c => c.name), x.category)}</select></label>
           <label class="fld">ผู้รับผิดชอบ<select class="inp" data-f="worker">${opt(workers, x.worker, "ไม่ระบุ")}</select></label>
-          <label class="fld">กำหนดเสร็จ<input type="date" class="inp" data-f="due" value="${esc(x.due)}" style="${late(x) ? "border-color:var(--bad)" : ""}"></label></div>
-        ${subs.length ? `<div class="space-y-3"><p class="text-xs font-semibold" style="color:var(--muted)">ข้อย่อย (${subs.filter(s => s.status === CLOSED).length}/${subs.length} ปิดแล้ว) — ล็อกไว้ ต้องกด “แก้ไข” แล้ว “บันทึก”</p>${subs.map(sub).join("")}</div>`
-        : `<div class="seg flex" role="group" aria-label="สถานะติดตาม">${STATUS.map(s => `<button data-act="st" data-id="${x.id}" data-s="${s}" aria-pressed="${s === x.status}" style="${s === x.status ? "background:" + SC[s] + ";border-color:" + SC[s] : ""}">${s}</button>`).join("")}</div>`}
+          <label class="fld">กำหนดแล้วเสร็จ<input type="date" class="inp" data-f="due" value="${esc(x.due)}" style="${late(x) ? "border-color:var(--bad)" : ""}"></label></div>
+        ${subs.length ? `<div class="space-y-2.5"><p class="text-xs font-semibold" style="color:var(--muted)">รายการข้อย่อย (${subs.filter(s => s.status === CLOSED).length}/${subs.length} ปิดแล้ว) — กด “แก้ไข” เพื่อปรับปรุงข้อความ</p>${subs.map(sub).join("")}</div>`
+        : `<div class="seg" role="group" aria-label="สถานะติดตาม">${STATUS.map(s => `<button data-act="st" data-id="${x.id}" data-s="${s}" aria-pressed="${s === x.status}" style="${s === x.status ? "background:" + SC[s] + ";border-color:" + SC[s] : ""}">${s}</button>`).join("")}</div>`}
         ${ca ? `<p class="text-xs font-semibold" style="color:var(--done)">ปิดประเด็นเมื่อ ${fmtT(ca)}</p>` : ""}
-        <div class="flex flex-wrap gap-2 text-sm">
-          ${subs.length ? `<button class="btn2" data-act="unsplit" data-id="${x.id}">ยกเลิกการแยกข้อย่อย</button>` : `<button class="btn2" data-act="split" data-id="${x.id}" ${can ? "" : 'title="ไม่พบการเรียงเป็นข้อๆ ในรายละเอียด"'}>แยกเป็นข้อย่อย</button>`}
-          <button class="btn2" data-act="addsub" data-id="${x.id}">+ เพิ่มข้อย่อย</button></div>
-        <label class="fld">${subs.length ? "มาตรการแก้ไขและติดตาม (รวม)" : "มาตรการแก้ไขและติดตาม"}<textarea class="inp" rows="${st === PROG && !subs.length ? 3 : 2}" data-f="note" placeholder="ระบุสิ่งที่ทำ / ผู้ติดตาม / กำหนดเสร็จ" style="${st === PROG ? "border-color:var(--prog)" : ""}">${esc(x.note)}</textarea></label></section>
-      <div><button class="btn2 btn-del text-xs" data-act="del" data-id="${x.id}">ลบรายการนี้</button></div>
+        <div class="flex flex-wrap gap-2 text-xs">
+          ${subs.length ? `<button class="btn2 text-xs" data-act="unsplit" data-id="${x.id}">รวมกลับเป็นรายการเดียว</button>` : `<button class="btn2 text-xs" data-act="split" data-id="${x.id}" ${can ? "" : 'title="ไม่พบการเรียงเป็นข้อๆ ในรายละเอียด"'}>แยกเป็นข้อย่อย</button>`}
+          <button class="btn2 text-xs" data-act="addsub" data-id="${x.id}">+ เพิ่มข้อย่อย</button></div>
+        <label class="fld">${subs.length ? "มาตรการแก้ไขและติดตามผล (ภาพรวม)" : "มาตรการแก้ไขและติดตามผล"}<textarea class="inp" rows="${st === PROG && !subs.length ? 3 : 2}" data-f="note" placeholder="ระบุมาตรการแก้ไข / ผู้ติดตาม / ความคืบหน้า" style="${st === PROG ? "border-color:var(--prog)" : ""}">${esc(x.note)}</textarea></label></section>
+      <div class="flex justify-end"><button class="btn2 btn-del text-xs" style="min-height:1.95rem;padding:.15rem .65rem" data-act="del" data-id="${x.id}">ลบใบงานนี้</button></div>
     </div></article>`;
 }
 
@@ -1206,7 +2251,7 @@ const statKeys = () => [...new Set(recs.filter(r => r.date).map(r => perKeyOf(r.
 const typeOf = r => r.type && r.type !== "-" ? r.type : (r.category || "ไม่ระบุ");
 
 function vStat() {
-  if (!recs.length) return `<p class="card p-4" style="color:var(--muted)">ยังไม่มีข้อมูล — นำเข้าไฟล์ตรวจเวรเพื่อดูสถิติ</p>`;
+  if (!recs.length) return `<div class="card p-6 text-center text-sm" style="color:var(--muted)">ยังไม่มีข้อมูลสำหรับประมวลผลสถิติ — กรุณานำเข้าไฟล์ตรวจเวรก่อน</div>`;
   const keys = statKeys();
   if (statKey && statKey !== "ALL" && !keys.includes(statKey)) statKey = "";
   const key = statKey === "ALL" ? "ALL" : (statKey || keys[0]);
@@ -1214,30 +2259,20 @@ function vStat() {
   const all = recs.filter(inP);
   const st = r => effStatus(r);
 
-  /* แยกข้อมูล 13 โซนหลัก (49 จุดตรวจ) กับรายการนอกหมวด Zone หลัก */
   const mainAll = all.filter(r => isMasterZone(canonZone(r.zone, r.area, r.entryType)));
   const extraAll = all.filter(r => !isMasterZone(canonZone(r.zone, r.area, r.entryType)));
-
-  const zonesCheckedSet = new Set(mainAll.map(r => canonZone(r.zone, r.area, r.entryType)));
-  const zonesCheckedCount = zonesCheckedSet.size;
   const ptsCheckedCount = mainAll.length;
-  const okMainCount = mainAll.filter(r => r.result === "ok").length;
-  const abMainCount = mainAll.filter(r => r.result === "ab").length;
 
   const abn = all.filter(r => r.result === "ab");
-  const okAllCount = all.length - abn.length;
   const closed = abn.filter(r => st(r) === CLOSED).length;
   const prog = abn.filter(r => st(r) === PROG).length;
   const openCount = abn.length - closed;
   const wait = openCount - prog;
   const rate = pct(closed, abn.length);
 
-  const mixW = (hex, p) => "#" + [1, 3, 5].map(i => Math.round(parseInt(hex.slice(i, i + 2), 16) * p + 255 * (1 - p)).toString(16).padStart(2, "0")).join("");
-  const shade = (hex, p) => "#" + [1, 3, 5].map(i => Math.round(parseInt(hex.slice(i, i + 2), 16) * p).toString(16).padStart(2, "0")).join("");
-  const tone = tc => `--tc:${tc};--kbg:${mixW(tc, .08)};--kbd:${mixW(tc, .28)};--kic:${mixW(tc, .18)};--ktx:${shade(tc, .8)}`;
-  const kpi = (tc, ico, n, label, sub) => `<div class="kpi" style="${tone(tc)}"><i>${ico}</i><div><b>${n}</b><div class="text-sm font-semibold">${label}</div>${sub ? `<div class="text-xs" style="color:var(--muted)">${sub}</div>` : ""}</div></div>`;
-  const C = 2 * Math.PI * 26;
-  const ring = `<div class="kpi" style="${tone("#8b6fd6")}"><div style="position:relative;width:64px;height:64px;flex:none"><svg width="64" height="64" viewBox="0 0 64 64" role="img" aria-label="อัตราความสำเร็จ ${rate}%"><circle cx="32" cy="32" r="26" fill="none" stroke="#dfe4ee" stroke-width="8"/><circle cx="32" cy="32" r="26" fill="none" stroke="#2f855a" stroke-width="8" stroke-linecap="round" stroke-dasharray="${(C * rate / 100).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 32 32)"/></svg><span style="position:absolute;inset:0;display:grid;place-items:center;font-weight:700;font-size:.85rem">${Math.round(rate)}%</span></div><div><b>${rate}%</b><div class="text-sm font-semibold">อัตราความสำเร็จการปิดประเด็น</div><div class="text-xs" style="color:var(--muted)">ปิดแล้ว ${closed} จาก ${abn.length} รายการปัญหา · ค้าง ${openCount}</div></div></div>`;
+  const kpi = (tc, tag, n, label, sub) => `<div class="kpi" style="--tc:${tc}"><div><span class="kpi-tag">${tag}</span><b class="mt-2">${n}</b><div class="text-sm font-semibold mt-1" style="color:var(--ink)">${label}</div>${sub ? `<div class="text-xs mt-0.5" style="color:var(--muted)">${sub}</div>` : ""}</div></div>`;
+  const C = 2 * Math.PI * 24;
+  const ring = `<div class="kpi" style="--tc:#1e3a5f"><div><span class="kpi-tag">CLOSURE RATE</span><b class="mt-2">${rate}%</b><div class="text-sm font-semibold mt-1" style="color:var(--ink)">อัตราการปิดประเด็นสำเร็จ</div><div class="text-xs mt-0.5" style="color:var(--muted)">ปิดแล้ว ${closed}/${abn.length} รายการ · ค้าง ${openCount}</div></div><div style="position:relative;width:58px;height:58px;flex:none;align-self:center"><svg width="58" height="58" viewBox="0 0 58 58" role="img" aria-label="อัตราความสำเร็จ ${rate}%"><circle cx="29" cy="29" r="24" fill="none" stroke="#e2e8f0" stroke-width="6"/><circle cx="29" cy="29" r="24" fill="none" stroke="#15803d" stroke-width="6" stroke-dasharray="${(C * rate / 100).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 29 29)"/></svg><span style="position:absolute;inset:0;display:grid;place-items:center;font-weight:700;font-size:.78rem">${Math.round(rate)}%</span></div></div>`;
 
   const grp = (rows, f, sortFn) => {
     const m = {};
@@ -1256,9 +2291,9 @@ function vStat() {
     return parts.length ? ` (${parts.join(" · ")})` : "";
   };
   const hbar = (rows, lim = 15) => {
-    if (!rows.length) return `<p class="text-sm" style="color:var(--muted)">ไม่มีข้อมูลในช่วงนี้</p>`;
+    if (!rows.length) return `<p class="text-sm" style="color:var(--muted)">ไม่มีข้อมูลในช่วงเวลาที่เลือก</p>`;
     const mx = Math.max(1, ...rows.map(g => g.n));
-    return rows.slice(0, lim).map(g => `<div class="hb"><div class="hb-l" title="${esc(g.k)} · พบปัญหา ${g.n}${statusCountText(g)}">${esc(g.k)}</div><div class="hb-t" title="${esc(g.k)} · พบปัญหา ${g.n}${statusCountText(g)}"><i style="width:${g.c / mx * 100}%;background:var(--done)"></i><i style="width:${g.p / mx * 100}%;background:var(--prog)"></i><i style="width:${g.w / mx * 100}%;background:var(--wait)"></i></div><div class="hb-n" style="white-space:nowrap"><b>${g.n}</b><span class="text-xs" style="color:var(--muted);margin-left:.3rem">${statusCountText(g)}</span></div></div>`).join("") + (rows.length > lim ? `<p class="text-xs" style="color:var(--muted)">และอีก ${rows.length - lim} กลุ่ม</p>` : "");
+    return rows.slice(0, lim).map(g => `<div class="hb"><div class="hb-l" title="${esc(g.k)} · พบปัญหา ${g.n}${statusCountText(g)}">${esc(g.k)}</div><div class="hb-t" title="${esc(g.k)} · พบปัญหา ${g.n}${statusCountText(g)}"><i style="width:${g.c / mx * 100}%;background:var(--done)"></i><i style="width:${g.p / mx * 100}%;background:var(--prog)"></i><i style="width:${g.w / mx * 100}%;background:var(--wait)"></i></div><div class="hb-n" style="white-space:nowrap"><b>${g.n}</b><span class="text-xs" style="color:var(--muted);margin-left:.3rem">${statusCountText(g)}</span></div></div>`).join("") + (rows.length > lim ? `<p class="text-xs" style="color:var(--muted)">และอีก ${rows.length - lim} รายการ</p>` : "");
   };
 
   const byType = grp(abn, typeOf);
@@ -1266,35 +2301,33 @@ function vStat() {
   const legend = `<div class="legend"><span><i style="background:var(--done)"></i>ปิดประเด็นแล้ว</span><span><i style="background:var(--prog)"></i>กำลังดำเนินการ</span><span><i style="background:var(--wait)"></i>รอติดตาม</span></div>`;
   const byWorker = grp(abn, r => r.worker);
 
-  /* ส่วนแสดง "แยกตามประเภทปัญหา" ในแผนภูมิเดียวกัน พร้อมปุ่มสลับเป็น List แยกตามประเภทปัญหาและสถานะ */
   const typeListHtml = byType.length
     ? `<div class="grid sm:grid-cols-2 gap-2.5 mt-2">
         ${byType.map(g => `<div class="type-list-card">
           <div class="flex items-center justify-between gap-2 text-xs font-bold">
-            <span>⚠️ ${esc(g.k)}</span>
+            <span>${esc(g.k)}</span>
             <span>พบปัญหา ${g.n} รายการ</span>
           </div>
           <div class="type-badges">
-            <span class="tbadge" style="color:var(--done)">✓ ปิดประเด็นแล้ว: <b>${g.c}</b></span>
-            <span class="tbadge" style="color:var(--prog)">🔄 กำลังดำเนินการ: <b>${g.p}</b></span>
-            <span class="tbadge" style="color:var(--wait)">⏳ รอติดตาม: <b>${g.w}</b></span>
+            <span class="tbadge" style="color:var(--done)">ปิดประเด็นแล้ว: <b>${g.c}</b></span>
+            <span class="tbadge" style="color:var(--prog)">กำลังดำเนินการ: <b>${g.p}</b></span>
+            <span class="tbadge" style="color:var(--wait)">รอติดตาม: <b>${g.w}</b></span>
           </div>
         </div>`).join("")}
       </div>`
-    : `<p class="text-sm mt-2" style="color:var(--muted)">ไม่มีรายการปัญหาในช่วงนี้</p>`;
+    : `<p class="text-sm mt-2" style="color:var(--muted)">ไม่มีรายการปัญหาในช่วงเวลาที่เลือก</p>`;
 
-  const typePanelHtml = `<div class="mt-4 pt-3" style="border-top:1px dashed var(--line)">
-    <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
-      <h3 class="text-sm font-bold">แยกตามประเภทปัญหา (${abn.length} รายการ)</h3>
-      <div class="inline-flex rounded-xl overflow-hidden border no-cap" style="border-color:var(--line)" role="group" aria-label="โหมดแสดงประเภทปัญหา">
-        <button type="button" class="px-2.5 py-1 text-xs font-semibold" data-act="typemode" data-m="chart" style="${typeMode === "chart" ? "background:var(--brand);color:#fff" : "background:var(--card);color:var(--ink)"}">📊 แผนภูมิ</button>
-        <button type="button" class="px-2.5 py-1 text-xs font-semibold" data-act="typemode" data-m="list" style="${typeMode === "list" ? "background:var(--brand);color:#fff" : "background:var(--card);color:var(--ink)"}">📋 รายการ (List)</button>
+  const typePanelHtml = `<div class="mt-4 pt-3.5" style="border-top:1px solid var(--line-soft)">
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+      <h3 class="text-sm font-bold">จำแนกตามประเภทปัญหา (${abn.length} รายการ)</h3>
+      <div class="inline-flex rounded overflow-hidden border no-cap" style="border-color:var(--line)" role="group" aria-label="โหมดแสดงประเภทปัญหา">
+        <button type="button" class="px-2.5 py-1 text-xs font-semibold" data-act="typemode" data-m="chart" style="${typeMode === "chart" ? "background:var(--brand);color:#fff" : "background:var(--card);color:var(--ink)"}">กราฟแท่ง</button>
+        <button type="button" class="px-2.5 py-1 text-xs font-semibold" data-act="typemode" data-m="list" style="${typeMode === "list" ? "background:var(--brand);color:#fff" : "background:var(--card);color:var(--ink)"}">รายการสรุป (List)</button>
       </div>
     </div>
     ${typeMode === "list" ? typeListHtml : `${legend}${hbar(byType)}`}
   </div>`;
 
-  /* สรุปรายการ "กำลังดำเนินการ" แยกตามผู้รับผิดชอบ */
   const progRows = abn.filter(r => st(r) === PROG);
   const progByW = {};
   progRows.forEach(r => {
@@ -1302,12 +2335,12 @@ function vStat() {
     (progByW[w] ||= []).push(r);
   });
   const progSummaryHtml = progRows.length
-    ? `<div class="prog-box"><div class="flex items-center justify-between gap-2"><span class="text-xs font-bold" style="color:var(--prog)">🔄 กำลังดำเนินการอยู่ที่ใคร (${progRows.length} รายการ)</span><span class="text-xs" style="color:var(--muted)">คลิกเพื่อเปิดแก้ไข</span></div>
+    ? `<div class="prog-box"><div class="flex items-center justify-between gap-2"><span class="text-xs font-bold" style="color:var(--prog)">รายการอยู่ระหว่างดำเนินการ แยกตามผู้รับผิดชอบ (${progRows.length} รายการ)</span><span class="text-xs" style="color:var(--muted)">คลิกเพื่อเปิดใบงาน</span></div>
         ${Object.entries(progByW).sort((a, b) => b[1].length - a[1].length).map(([w, list]) => `
           <div class="prog-item">
             <div class="flex items-center justify-between gap-2 text-xs font-semibold">
-              <span>👤 ${esc(w)}</span>
-              <span class="px-2 py-0.5 rounded-full" style="background:color-mix(in srgb,var(--prog) 15%,transparent);color:var(--prog)">${list.length} รายการ</span>
+              <span>ผู้รับผิดชอบ: ${esc(w)}</span>
+              <span class="px-2 py-0.5 rounded text-[11px]" style="background:color-mix(in srgb,var(--prog) 14%,transparent);color:var(--prog)">${list.length} รายการ</span>
             </div>
             <div class="mt-1 space-y-1">
               ${list.map(r => `<button class="w-full text-left text-xs flex items-center justify-between gap-2 py-0.5 hover:underline" style="color:var(--ink)" data-act="gotoissue" data-id="${r.id}" data-d="${r.date}">
@@ -1317,9 +2350,8 @@ function vStat() {
             </div>
           </div>`).join("")}
       </div>`
-    : `<div class="prog-box"><span class="text-xs font-semibold" style="color:var(--done)">✓ ไม่มีรายการค้างในสถานะกำลังดำเนินการ</span></div>`;
+    : `<div class="prog-box"><span class="text-xs font-semibold" style="color:var(--done)">✓ ไม่มีรายการคงค้างในสถานะกำลังดำเนินการ</span></div>`;
 
-  /* กราฟแท่ง 13 Zone + นอก Zone: ความสูงแท่งแสดง "จำนวนที่ตรวจสอบทั้งหมด" แบ่งเป็น ปิดประเด็นแล้ว / กำลังดำเนินการ / รอติดตาม / ไม่พบปัญหา */
   const zone13Stats = ZONE_MASTER.map(zm => {
     const zRows = all.filter(r => canonZone(r.zone, r.area, r.entryType) === zm.id);
     const zAb = zRows.filter(r => r.result === "ab");
@@ -1327,27 +2359,24 @@ function vStat() {
     const p = zAb.filter(r => st(r) === PROG).length;
     const w = zAb.filter(r => st(r) === WAIT).length;
     const ok = zRows.length - zAb.length;
-    return {id:zm.id, pts:zm.pts, points:zm.points, rows:zAb, allRows:zRows, tot:zRows.length, ok, ab:zAb.length, c, p, w};
+    return {id:zm.id, desc:zm.desc, pts:zm.pts, points:zm.points, rows:zAb, allRows:zRows, tot:zRows.length, ok, ab:zAb.length, c, p, w};
   });
   const extraRows = all.filter(r => !isMasterZone(canonZone(r.zone, r.area, r.entryType)));
   const extraAb = extraRows.filter(r => r.result === "ab");
-  const extraC = extraAb.filter(r => st(r) === CLOSED).length;
-  const extraP = extraAb.filter(r => st(r) === PROG).length;
-  const extraW = extraAb.filter(r => st(r) === WAIT).length;
   const extraOk = extraRows.length - extraAb.length;
 
   const zMax = Math.max(1, ...zone13Stats.map(z => z.tot));
   const progBadgeHtml = (p, w) => {
     const chips = [];
-    if (p > 0) chips.push(`<span style="display:inline-block;padding:1px 6px;border-radius:999px;background:color-mix(in srgb,var(--prog) 16%,transparent);color:var(--prog);font-weight:700">กำลัง ${p}</span>`);
-    if (w > 0) chips.push(`<span style="display:inline-block;padding:1px 6px;border-radius:999px;background:color-mix(in srgb,var(--wait) 16%,transparent);color:var(--wait);font-weight:700">รอ ${w}</span>`);
+    if (p > 0) chips.push(`<span style="display:inline-block;padding:1px 5px;border-radius:3px;background:color-mix(in srgb,var(--prog) 14%,transparent);color:var(--prog);font-weight:700">กำลัง ${p}</span>`);
+    if (w > 0) chips.push(`<span style="display:inline-block;padding:1px 5px;border-radius:3px;background:color-mix(in srgb,var(--wait) 14%,transparent);color:var(--wait);font-weight:700">รอ ${w}</span>`);
     return chips.length ? `<div class="text-[10px] leading-tight mt-0.5 flex flex-col items-center gap-0.5">${chips.join("")}</div>` : `<div class="text-[10px] leading-tight mt-0.5" style="color:var(--muted)">กำลัง 0</div>`;
   };
   const zone13ChartHtml = `<div class="cols" style="min-height:214px;gap:.55rem;padding-top:1.35rem">
     ${zone13Stats.map(z => {
       const hPx = z.tot ? Math.max(10, Math.round(z.tot / zMax * 116)) : 4;
       const active = openZones.has(z.id);
-      const tip = `${z.id}: ตรวจทั้งหมด ${z.tot} (พบปัญหา ${z.ab}: ปิด ${z.c} · กำลังดำเนินการ ${z.p} · รอติดตาม ${z.w} | ไม่พบปัญหา ${z.ok}) — คลิกดูรายการ`;
+      const tip = `${z.id} (${z.desc}): ตรวจทั้งหมด ${z.tot} (พบปัญหา ${z.ab}: ปิด ${z.c} · กำลังดำเนินการ ${z.p} · รอติดตาม ${z.w} | ไม่พบปัญหา ${z.ok}) — คลิกดูรายการ`;
       return `<button type="button" class="col-b" data-act="zonetoggle" data-z="${z.id}" style="cursor:pointer;background:none;border:0;padding:0" title="${esc(tip)}">
         <span class="cn text-xs font-bold">${z.tot}</span>
         ${progBadgeHtml(z.p, z.w)}
@@ -1359,6 +2388,7 @@ function vStat() {
           ${!z.tot ? `<i style="flex:1;background:var(--line)"></i>` : ""}
         </div>
         <span class="col-l font-semibold" style="color:${active ? "var(--brand)" : "var(--ink)"}">${z.id.replace("Zone", "Z")}</span>
+        <span class="text-[10px] leading-tight text-center max-w-[4.6rem] truncate" style="color:var(--muted)" title="${esc(z.desc)}">${esc(z.desc.replace(/^ITC\s*/i, ""))}</span>
       </button>`;
     }).join("")}
   </div>`;
@@ -1368,9 +2398,9 @@ function vStat() {
     if (!expKeys.length) return "";
     return expKeys.map(zk => {
       if (zk === "EXTRA") {
-        return `<div class="mt-3 p-3 rounded-xl space-y-2" style="background:var(--field);border:1px solid var(--line)">
-          <div class="flex items-center justify-between"><span class="text-xs font-bold" style="color:#7c3aed">นอก 13 Zone · ตรวจทั้งหมด ${extraRows.length} (พบปัญหา ${extraAb.length} · ไม่พบปัญหา ${extraOk})</span><button type="button" class="text-xs underline" data-act="zonetoggle" data-z="EXTRA">ปิด</button></div>
-          ${extraAb.length ? extraAb.map(r => `<div class="p-2 rounded-lg text-xs flex flex-wrap items-center justify-between gap-2" style="background:var(--card);border:1px solid var(--line)">
+        return `<div class="mt-3 p-3 rounded space-y-2" style="background:var(--field);border:1px solid var(--line)">
+          <div class="flex items-center justify-between"><span class="text-xs font-bold" style="color:var(--brand)">นอก 13 Zone · ตรวจทั้งหมด ${extraRows.length} (พบปัญหา ${extraAb.length} · ไม่พบปัญหา ${extraOk})</span><button type="button" class="text-xs underline" data-act="zonetoggle" data-z="EXTRA">ปิด</button></div>
+          ${extraAb.length ? extraAb.map(r => `<div class="p-2 rounded text-xs flex flex-wrap items-center justify-between gap-2" style="background:var(--card);border:1px solid var(--line)">
             <button type="button" class="text-left hover:underline" data-act="gotoissue" data-id="${r.id}" data-d="${r.date}"><b>${esc(canonZone(r.zone, r.area, r.entryType))}</b> · ${esc(r.area || "-")} — ${esc(r.detail || "-")}</button>
             ${statusPill(st(r))}
           </div>`).join("") : `<div class="text-xs" style="color:var(--muted)">ไม่มีรายการปัญหาในหมวดนี้</div>`}
@@ -1378,10 +2408,10 @@ function vStat() {
       }
       const zm = zone13Stats.find(z => z.id === zk);
       if (!zm) return "";
-      return `<div class="mt-3 p-3 rounded-xl space-y-2" style="background:var(--field);border:1px solid var(--line)">
-        <div class="flex items-center justify-between"><span class="text-xs font-bold" style="color:var(--brand)">${esc(zm.id)} (${zm.pts} จุดตรวจ) · ตรวจทั้งหมด ${zm.tot} (พบปัญหา ${zm.ab} · ไม่พบปัญหา ${zm.ok})</span><button type="button" class="text-xs underline" data-act="zonetoggle" data-z="${esc(zm.id)}">ปิด</button></div>
+      return `<div class="mt-3 p-3 rounded space-y-2" style="background:var(--field);border:1px solid var(--line)">
+        <div class="flex items-center justify-between"><span class="text-xs font-bold" style="color:var(--brand)">${esc(zm.id)} — ${esc(zm.desc)} (${zm.pts} จุดตรวจ) · ตรวจทั้งหมด ${zm.tot} (พบปัญหา ${zm.ab} · ไม่พบปัญหา ${zm.ok})</span><button type="button" class="text-xs underline" data-act="zonetoggle" data-z="${esc(zm.id)}">ปิด</button></div>
         <div class="text-xs" style="color:var(--muted)">จุดตรวจ: ${esc(zm.points.join(" · "))}</div>
-        ${zm.rows.length ? zm.rows.map(r => `<div class="p-2 rounded-lg text-xs flex flex-wrap items-center justify-between gap-2" style="background:var(--card);border:1px solid var(--line)">
+        ${zm.rows.length ? zm.rows.map(r => `<div class="p-2 rounded text-xs flex flex-wrap items-center justify-between gap-2" style="background:var(--card);border:1px solid var(--line)">
           <button type="button" class="text-left hover:underline" data-act="gotoissue" data-id="${r.id}" data-d="${r.date}"><b>${esc(r.area || "-")}</b> (${esc(typeOf(r))}) — ${esc(r.detail || "-")}</button>
           ${statusPill(st(r))}
         </div>`).join("") : `<div class="text-xs" style="color:var(--done)">✓ ไม่พบปัญหาใน ${esc(zm.id)}</div>`}
@@ -1394,7 +2424,7 @@ function vStat() {
   let tk = Object.keys(T).sort(natSortStr);
   const tmax = Math.max(1, ...tk.map(k2 => T[k2].c + T[k2].o));
   const tl = k2 => key === "ALL" || per === "year" ? new Date(k2 + "-01T00:00").toLocaleDateString("th-TH", {month:"short"}) : per === "day" ? k2 : String(+k2.slice(8));
-  const trend = tk.length ? `<div class="cols">${tk.map(k2 => { const g = T[k2], tot = g.c + g.o; return `<div class="col-b" title="${esc(k2)} · ปิดแล้ว ${g.c} · ค้าง ${g.o}"><span class="cn text-xs">${tot}</span><div class="stk" style="height:${Math.max(4, Math.round(tot / tmax * 120))}px"><i style="flex:${g.o};background:var(--wait)"></i><i style="flex:${g.c};background:var(--done)"></i></div><span class="col-l">${esc(tl(k2))}</span></div>`; }).join("")}</div>` : `<p class="text-sm" style="color:var(--muted)">ไม่มีข้อมูลในช่วงนี้</p>`;
+  const trend = tk.length ? `<div class="cols">${tk.map(k2 => { const g = T[k2], tot = g.c + g.o; return `<div class="col-b" title="${esc(k2)} · ปิดแล้ว ${g.c} · ค้าง ${g.o}"><span class="cn text-xs font-semibold">${tot}</span><div class="stk" style="height:${Math.max(4, Math.round(tot / tmax * 120))}px"><i style="flex:${g.o};background:var(--wait)"></i><i style="flex:${g.c};background:var(--done)"></i></div><span class="col-l">${esc(tl(k2))}</span></div>`; }).join("")}</div>` : `<p class="text-sm" style="color:var(--muted)">ไม่มีข้อมูลในช่วงเวลาที่เลือก</p>`;
   const trendTitle = key === "ALL" || per === "year" ? "รายเดือน" : per === "day" ? "แยกตาม Zone" : "รายวัน";
 
   const dates = [...new Set(abn.map(r => r.date))].sort().reverse();
@@ -1405,57 +2435,74 @@ function vStat() {
   const arrow = k => tSort === k ? (sortAsc ? "▲" : "▼") : "↕";
   const shBtn = (k, t) => `<button class="thb" data-act="tsort" data-k="${k}" title="คลิกเพื่อเรียง">${t} <span aria-hidden="true">${arrow(k)}</span></button>`;
   const chipsF = [["all", "ทั้งหมด", abn.length], ["open", "ยังไม่ปิดประเด็น (ค้าง/กำลังดำเนินการ)", openCount], ["closed", "ปิดประเด็นแล้ว", closed]].map(([v, t, n]) => `<button class="chipbtn" data-act="tstatus" data-k="${v}" aria-pressed="${tStatus === v}">${t} <b>${n}</b></button>`).join("");
-  const table = rowsT.length ? `<div style="overflow-x:auto"><table class="dtab"><tr><th>${shBtn("date", "วันที่")}</th><th>เลขที่ใบงาน</th><th>Zone</th><th>จุดตรวจย่อย</th><th>ประเภทปัญหา</th><th>รายละเอียด</th><th>ผู้ปฏิบัติงาน / ผู้รับผิดชอบ</th><th>เวลาบันทึก</th><th>${shBtn("status", "สถานะ")}</th></tr>${rowsT.slice(0, 200).map(r => {
+  const totalPages = Math.max(1, Math.ceil(rowsT.length / T_PAGE_SIZE));
+  if (tPage > totalPages) tPage = totalPages;
+  if (tPage < 1) tPage = 1;
+  const startIdx = (tPage - 1) * T_PAGE_SIZE;
+  const pageRows = rowsT.slice(startIdx, startIdx + T_PAGE_SIZE);
+  const pageOpts = Array.from({length: totalPages}, (_, idx) => `<option value="${idx + 1}" ${idx + 1 === tPage ? "selected" : ""}>หน้า ${idx + 1} / ${totalPages}</option>`).join("");
+  const pagerHtml = rowsT.length ? `<div class="flex flex-wrap items-center justify-between gap-2 mt-3 pt-2.5 text-xs" style="border-top:1px solid var(--line)">
+    <span style="color:var(--muted)">แสดงรายการที่ <b>${startIdx + 1}–${Math.min(startIdx + T_PAGE_SIZE, rowsT.length)}</b> จากทั้งหมด <b>${rowsT.length}</b> รายการ (หน้าละ ${T_PAGE_SIZE} รายการ)</span>
+    <div class="flex items-center gap-1.5">
+      <button type="button" class="btn2 text-xs" style="min-height:2rem;padding:.2rem .6rem" data-act="tpage" data-p="1" ${tPage <= 1 ? "disabled" : ""} title="หน้าแรก">«</button>
+      <button type="button" class="btn2 text-xs" style="min-height:2rem;padding:.2rem .65rem" data-act="tpage" data-p="${tPage - 1}" ${tPage <= 1 ? "disabled" : ""}>‹ ก่อนหน้า</button>
+      <select id="tPageSel" class="inp text-xs" style="width:auto;min-height:2rem;padding:.2rem 1.9rem .2rem .6rem" aria-label="เลือกหน้าที่ต้องการดู">${pageOpts}</select>
+      <button type="button" class="btn2 text-xs" style="min-height:2rem;padding:.2rem .65rem" data-act="tpage" data-p="${tPage + 1}" ${tPage >= totalPages ? "disabled" : ""}>ถัดไป ›</button>
+      <button type="button" class="btn2 text-xs" style="min-height:2rem;padding:.2rem .6rem" data-act="tpage" data-p="${totalPages}" ${tPage >= totalPages ? "disabled" : ""} title="หน้าสุดท้าย">»</button>
+    </div>
+  </div>` : "";
+  const table = rowsT.length ? `<div style="overflow-x:auto"><table class="dtab"><tr><th>${shBtn("date", "วันที่ตรวจ")}</th><th>เลขที่ใบงาน</th><th>Zone</th><th>จุดตรวจย่อย</th><th>ประเภทปัญหา</th><th>รายละเอียดที่พบ</th><th>ผู้รับผิดชอบ</th><th>เวลาบันทึก</th><th>${shBtn("status", "สถานะ")}</th></tr>${pageRows.map(r => {
     const imgs = [...(r.photos || []), ...(r.after || [])];
-    return `<tr><td>${fmtD(r.date)}</td><td><button class="underline font-mono" style="color:var(--brand)" data-act="gotoissue" data-id="${r.id}" data-d="${r.date}" title="เปิดการ์ดเพื่อแก้ไข">${esc(r.ticket)}</button></td><td><b>${esc(canonZone(r.zone, r.area, r.entryType))}</b></td><td>${esc(r.area || "-")}</td><td>${esc(typeOf(r))}</td><td class="max-w-xs"><div class="trunc" title="${esc(r.detail || "-")}">${esc(r.detail || "-")}</div>${imgs.length ? `<div class="flex gap-1 mt-1">${imgs.slice(0, 8).map((u, pi) => `<img src="${esc(u)}" alt="รูป ${pi + 1}" style="width:28px;height:28px;border-radius:4px;object-fit:cover;cursor:zoom-in" data-act="rawph" data-urls="${esc(JSON.stringify(imgs))}" data-i="${pi}">`).join("")}</div>` : ""}</td><td>${esc(r.worker || r.inspector || "-")}</td><td class="text-xs" style="color:var(--muted)">${esc(r.stamp || "–")}</td><td>${statusPill(st(r))}</td></tr>`;
-  }).join("")}</table></div>${rowsT.length > 200 ? `<p class="text-xs" style="color:var(--muted)">แสดง 200 รายการแรกจาก ${rowsT.length}</p>` : ""}` : `<p class="text-sm" style="color:var(--muted)">ไม่มีรายการตามตัวกรองนี้</p>`;
+    return `<tr><td>${fmtD(r.date)}</td><td><button class="underline font-mono font-semibold" style="color:var(--brand)" data-act="gotoissue" data-id="${r.id}" data-d="${r.date}" title="เปิดใบงานเพื่อแก้ไข">${esc(r.ticket)}</button></td><td><b>${esc(canonZone(r.zone, r.area, r.entryType))}</b>${zoneDescOf(canonZone(r.zone, r.area, r.entryType)) ? `<div class="text-[11px]" style="color:var(--muted)">${esc(zoneDescOf(canonZone(r.zone, r.area, r.entryType)))}</div>` : ""}</td><td>${esc(r.area || "-")}</td><td>${esc(typeOf(r))}</td><td class="max-w-xs"><div class="trunc" title="${esc(r.detail || "-")}">${esc(r.detail || "-")}</div>${imgs.length ? `<div class="flex gap-1 mt-1">${imgs.slice(0, 8).map((u, pi) => `<img src="${esc(u)}" alt="รูป ${pi + 1}" style="width:26px;height:26px;border-radius:3px;object-fit:cover;cursor:zoom-in;border:1px solid var(--line)" data-act="rawph" data-urls="${esc(JSON.stringify(imgs))}" data-i="${pi}">`).join("")}</div>` : ""}</td><td>${esc(r.worker || r.inspector || "-")}</td><td class="text-xs" style="color:var(--muted)">${esc(r.stamp || "–")}</td><td>${statusPill(st(r))}</td></tr>`;
+  }).join("")}</table></div>${pagerHtml}` : `<p class="text-sm" style="color:var(--muted)">ไม่มีรายการตามเงื่อนไขที่เลือก</p>`;
 
-  const expBtn = `<span style="position:relative;display:inline-block"><button type="button" class="btn" style="cursor:pointer" data-act="expmenu" aria-expanded="${expMenu}" aria-haspopup="menu">⬇ Export รายงาน ▾</button>${expMenu ? `<div class="menu" role="menu"><button type="button" role="menuitem" style="cursor:pointer" data-act="dexp" data-k="png">🖼 บันทึกเป็นรูปภาพ (PNG)</button><button type="button" role="menuitem" style="cursor:pointer" data-act="dexp" data-k="copy">📋 คัดลอกรูปภาพ (Copy Image)</button><button type="button" role="menuitem" style="cursor:pointer" data-act="dexp" data-k="pdf">📄 บันทึกเป็น PDF (A4 แนวนอน)</button></div>` : ""}</span>`;
-  const headHtml = `<div class="flex flex-wrap items-end justify-between gap-2"><div><div class="dh1">รายงานสรุปสถิติผลตรวจเวรวันหยุด</div><div class="text-sm" style="color:var(--muted)">บริษัท ไอ-เทล คอร์ปอเรชั่น จำกัด (มหาชน) · โครงสร้างมาตรฐาน ${TOTAL_ZONES} Zone (${TOTAL_POINTS} จุดตรวจ)</div></div><div class="text-sm" style="text-align:right">ช่วงเวลา: <b>${key === "ALL" ? "ทุกช่วง" : esc(perLabel(key, per))}</b><br><span data-exp style="color:var(--muted)"></span></div></div>`;
-  const opts = `<option value="ALL" ${key === "ALL" ? "selected" : ""}>ทุกช่วง (ทั้งหมด)</option>` + keys.map(k2 => `<option value="${k2}" ${k2 === key ? "selected" : ""}>${esc(perLabel(k2, per))}</option>`).join(""), ki = keys.indexOf(key);
+  const expBtn = `<span style="position:relative;display:inline-block;z-index:60"><button type="button" class="btn" style="cursor:pointer" data-act="expmenu" aria-expanded="${expMenu}" aria-haspopup="menu">ส่งออก Dashboard ▾</button>${expMenu ? `<div class="menu dash-exp-menu" role="menu"><button type="button" role="menuitem" data-act="dexp" data-k="png">บันทึกเป็นภาพ (PNG)</button><button type="button" role="menuitem" data-act="dexp" data-k="copy">คัดลอกภาพลงคลิปบอร์ด (Copy Image)</button><button type="button" role="menuitem" data-act="dexp" data-k="pdf">บันทึกเป็นเอกสาร PDF (A4 แนวนอน)</button></div>` : ""}</span>`;
+  const headHtml = `<div class="flex flex-wrap items-end justify-between gap-2"><div><div class="dh1">รายงานสรุปสถิติผลการตรวจเวรวันหยุด</div><div class="text-sm" style="color:var(--muted)">บริษัท ไอ-เทล คอร์ปอเรชั่น จำกัด (มหาชน) · โครงสร้างมาตรฐาน ${TOTAL_ZONES} Zone (${TOTAL_POINTS} จุดตรวจ)</div></div><div class="text-sm" style="text-align:right">ช่วงเวลา: <b>${key === "ALL" ? "ทั้งหมด" : esc(perLabel(key, per))}</b><br><span data-exp style="color:var(--muted)"></span></div></div>`;
+  const opts = `<option value="ALL" ${key === "ALL" ? "selected" : ""}>ทุกช่วงเวลา (ทั้งหมด)</option>` + keys.map(k2 => `<option value="${k2}" ${k2 === key ? "selected" : ""}>${esc(perLabel(k2, per))}</option>`).join(""), ki = keys.indexOf(key);
 
-  return `<div id="dashCap" class="dcap"><section class="card p-4 mb-4 no-cap"><div class="flex flex-wrap items-center justify-between gap-3">
-      <div class="seg flex" style="min-width:20rem" role="group" aria-label="ช่วงเวลา">${[["day", "รายวัน"], ["week", "รายสัปดาห์"], ["month", "รายเดือน"], ["year", "ภาพรวมทั้งปี"]].map(([v, t]) => `<button data-act="per" data-p="${v}" aria-pressed="${per === v}" style="${per === v ? "background:var(--brand)" : ""}">${t}</button>`).join("")}</div>
-      <div class="flex items-center gap-2"><button class="btn2" data-act="statnav" data-dir="-1" aria-label="ช่วงก่อนหน้า" ${ki < 0 || ki >= keys.length - 1 ? "disabled" : ""}>◀</button><select id="statSel" class="inp" style="width:auto;min-width:12rem" aria-label="เลือกช่วงเวลา">${opts}</select><button class="btn2" data-act="statnav" data-dir="1" aria-label="ช่วงถัดไป" ${ki <= 0 ? "disabled" : ""}>▶</button>${expBtn}</div></div>
-    <p class="text-xs mt-2" style="color:var(--muted)">กำลังแสดง: <b>${key === "ALL" ? "ทุกช่วง" : esc(perLabel(key, per))}</b> · อ้างอิงมาตรฐาน ${TOTAL_ZONES} โซน (${TOTAL_POINTS} จุดตรวจ · ตรวจแล้ว ${ptsCheckedCount} รายการใน 13 Zone · นอก Zone ${extraAll.length} รายการ)</p></section>
+  return `<div id="dashCap" class="dcap"><section class="card dash-ctrl-card p-3.5 mb-4 no-cap"><div class="flex flex-wrap items-center justify-between gap-3">
+      <div class="seg" style="min-width:20rem" role="group" aria-label="ช่วงเวลา">${[["day", "รายวัน"], ["week", "รายสัปดาห์"], ["month", "รายเดือน"], ["year", "ภาพรวมทั้งปี"]].map(([v, t]) => `<button data-act="per" data-p="${v}" aria-pressed="${per === v}" style="${per === v ? "background:var(--brand)" : ""}">${t}</button>`).join("")}</div>
+      <div class="flex items-center gap-1.5"><button class="btn2" data-act="statnav" data-dir="-1" aria-label="ช่วงก่อนหน้า" ${ki < 0 || ki >= keys.length - 1 ? "disabled" : ""}>◀</button><select id="statSel" class="inp" style="width:auto;min-width:12rem" aria-label="เลือกช่วงเวลา">${opts}</select><button class="btn2" data-act="statnav" data-dir="1" aria-label="ช่วงถัดไป" ${ki <= 0 ? "disabled" : ""}>▶</button>${expBtn}</div></div>
+    <p class="text-xs mt-2" style="color:var(--muted)">ช่วงข้อมูล: <b>${key === "ALL" ? "ทุกช่วงเวลา" : esc(perLabel(key, per))}</b> · มาตรฐาน ${TOTAL_ZONES} โซน (${TOTAL_POINTS} จุดตรวจ · ตรวจแล้ว ${ptsCheckedCount} รายการใน 13 Zone · นอก Zone ${extraAll.length} รายการ)</p></section>
   <div class="dblk" id="dblk1"><div class="cap-only dhead">${headHtml}</div>
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
-      ${kpi("#4f63d2", "📋", abn.length, "รายการตรวจพบปัญหาทั้งหมด", "")}
-      ${kpi("#2f855a", "✅", closed, "ปิดประเด็นแล้ว", `${pct(closed, abn.length)}% ของรายการปัญหา`)}
-      ${kpi("#b7791f", "⏳", openCount, "อยู่ระหว่างติดตาม", `รอติดตาม ${wait} · กำลังดำเนินการ ${prog}`)}
+      ${kpi("#1e3a5f", "TOTAL FINDINGS", abn.length, "รายการตรวจพบปัญหาทั้งหมด", `จากผลการตรวจรวม ${all.length} รายการ`)}
+      ${kpi("#15803d", "CLOSED", closed, "ปิดประเด็นแล้ว", `คิดเป็น ${pct(closed, abn.length)}% ของรายการปัญหา`)}
+      ${kpi("#b45309", "IN PROGRESS / OPEN", openCount, "อยู่ระหว่างติดตามแก้ไข", `รอติดตาม ${wait} · กำลังดำเนินการ ${prog}`)}
       ${ring}
     </div>
   </div>
   <div class="dblk" id="dblk2"><section class="card p-4 mb-4">
     <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
-      <h2 class="font-semibold">สรุปจำนวนที่ตรวจสอบแยกตาม 13 Zone ตามผลตรวจและสถานะ</h2>
-      <span class="text-xs no-cap" style="color:var(--muted)">ยอดตรวจทั้งหมด (Z1–Z13 · 49 จุดตรวจ) · คลิกแท่งเพื่อดูรายการ</span>
+      <h2 class="font-bold text-base">สรุปจำนวนการตรวจสอบแยกตาม 13 Zone ตามผลตรวจและสถานะ</h2>
+      <span class="text-xs no-cap" style="color:var(--muted)">ยอดตรวจทั้งหมด (Z1–Z13 · 49 จุดตรวจ) · คลิกแท่งกราฟเพื่อดูรายการ</span>
     </div>
     ${legendFull}${zone13ChartHtml}${selectedZoneDetailHtml}${typePanelHtml}
   </section></div>
   <div class="dblk" id="dblk3"><div class="grid lg:grid-cols-2 gap-4 mb-4">
-    <section class="card p-4"><h2 class="font-semibold mb-1">แยกตามผู้รับผิดชอบ</h2>${legend}${hbar(byWorker)}${progSummaryHtml}</section>
-    <section class="card p-4"><div class="flex flex-wrap items-center justify-between gap-2"><h2 class="font-semibold">แนวโน้มรายการที่พบ — ${trendTitle}</h2><div class="legend"><span><i style="background:var(--wait)"></i>ค้าง</span><span><i style="background:var(--done)"></i>ปิดแล้ว</span></div></div>${trend}</section></div></div></div>
-  <section class="card p-4 mb-4"><div class="flex flex-wrap items-center justify-between gap-2 mb-3"><h2 class="font-semibold">ตารางรายการพบปัญหา (${rowsT.length}${rowsT.length !== abn.length ? " จาก " + abn.length : ""})</h2>
+    <section class="card p-4"><h2 class="font-bold text-base mb-1">จำแนกตามผู้รับผิดชอบแก้ไข</h2>${legend}${hbar(byWorker)}${progSummaryHtml}</section>
+    <section class="card p-4"><div class="flex flex-wrap items-center justify-between gap-2 mb-1"><h2 class="font-bold text-base">แนวโน้มรายการที่พบ — ${trendTitle}</h2><div class="legend"><span><i style="background:var(--wait)"></i>คงค้าง</span><span><i style="background:var(--done)"></i>ปิดแล้ว</span></div></div>${trend}</section></div></div></div>
+  <section class="card p-4 mb-4"><div class="flex flex-wrap items-center justify-between gap-2 mb-3"><h2 class="font-bold text-base">ตารางรายการพบสิ่งผิดปกติ (${rowsT.length}${rowsT.length !== abn.length ? " จาก " + abn.length : ""})</h2>
     <div class="flex flex-wrap items-center gap-2"><select id="tDateSel" class="inp" style="width:auto;min-width:11rem" aria-label="กรองวันที่ตรวจ"><option value="">ทุกวันที่ตรวจ</option>${dates.map(d => `<option value="${d}" ${d === tDate ? "selected" : ""}>${fmtD(d)}</option>`).join("")}</select>
     <button class="btn2 text-xs" data-act="sortdir">${tSort === "date" && sortAsc ? "เก่า → ใหม่ ▲" : "ใหม่ → เก่า ▼"}</button></div></div>
-    <div class="flex flex-wrap gap-2 mb-3" role="group" aria-label="กรองสถานะ">${chipsF}</div>${table}</section>`;
+    <div class="flex flex-wrap gap-1.5 mb-3" role="group" aria-label="กรองสถานะ">${chipsF}</div>${table}</section>`;
 }
 
-/* ----- แท็บหมวดหมู่ / ผู้รับผิดชอบ ----- */function vManage() {
+/* ----- แท็บหมวดหมู่ / ผู้รับผิดชอบ ----- */
+function vManage() {
   const cu = n => recs.filter(r => r.category === n).length, wu = n => recs.filter(r => r.worker === n).length;
-  return `<div class="grid lg:grid-cols-2 gap-3">
-  <section class="card p-3 space-y-2"><h2 class="font-semibold">หมวดหมู่ปัญหา</h2><p class="text-xs" style="color:var(--muted)">ระบบจัดหมวดอัตโนมัติจากคำสำคัญ (คั่นด้วย ,) ตรวจตามลำดับจากบนลงล่าง · “${FALLBACK}” เป็นหมวดสำรอง ลบไม่ได้</p>
-    ${cats.map((c, i) => `<div class="grid grid-cols-[1fr_auto] gap-2 p-2 rounded-md" style="border:1px solid var(--line)">
-      <div class="space-y-1"><input class="inp" data-f="catname" data-i="${i}" value="${esc(c.name)}" ${c.name === FALLBACK ? "readonly" : ""} aria-label="ชื่อหมวดหมู่">
+  return `<div class="grid lg:grid-cols-2 gap-4">
+  <section class="card p-4 space-y-3"><h2 class="font-bold text-base">หมวดหมู่ปัญหา</h2><p class="text-xs" style="color:var(--muted)">ระบบจัดหมวดอัตโนมัติจากคำสำคัญ (คั่นด้วยเครื่องหมายจุลภาค ,) โดยตรวจสอบตามลำดับจากบนลงล่าง · หมวด “${FALLBACK}” เป็นค่าสำรองไม่สามารถลบได้</p>
+    ${cats.map((c, i) => `<div class="grid grid-cols-[1fr_auto] gap-2.5 p-2.5 rounded" style="border:1px solid var(--line);background:var(--field)">
+      <div class="space-y-1.5"><input class="inp" data-f="catname" data-i="${i}" value="${esc(c.name)}" ${c.name === FALLBACK ? "readonly" : ""} aria-label="ชื่อหมวดหมู่">
         ${c.name === FALLBACK ? "" : `<input class="inp" data-f="catkw" data-i="${i}" value="${esc(c.kw)}" placeholder="คำสำคัญ คั่นด้วย ," aria-label="คำสำคัญ">`}</div>
-      <div class="text-center text-xs">${cu(c.name)} รายการ<br>${c.name === FALLBACK ? "" : `<button class="btn2 mt-1" style="color:var(--bad)" data-act="delcat" data-i="${i}">ลบ</button>`}</div></div>`).join("")}
-    <div class="grid grid-cols-[1fr_auto] gap-2"><input id="newCat" class="inp" placeholder="ชื่อหมวดหมู่ใหม่"><button class="btn" data-act="addcat">+ เพิ่ม</button></div>
-    <button class="btn2 text-sm" data-act="reclass">จัดหมวดหมู่ใหม่ให้ทุกรายการอัตโนมัติ</button></section>
-  <section class="card p-3 space-y-2"><h2 class="font-semibold">ผู้รับผิดชอบ</h2><p class="text-xs" style="color:var(--muted)">รายชื่อถูกดึงจากคอลัมน์ “ผู้รับผิดชอบ” ในไฟล์ Excel อัตโนมัติ · การเปลี่ยนชื่อจะอัปเดตทุกรายการ</p>
+      <div class="text-right text-xs flex flex-col justify-between items-end"><span class="font-medium">${cu(c.name)} รายการ</span>${c.name === FALLBACK ? "" : `<button class="btn2 btn-del text-xs mt-1" style="min-height:1.9rem;padding:.15rem .6rem" data-act="delcat" data-i="${i}">ลบ</button>`}</div></div>`).join("")}
+    <div class="grid grid-cols-[1fr_auto] gap-2"><input id="newCat" class="inp" placeholder="ระบุชื่อหมวดหมู่ใหม่"><button class="btn" data-act="addcat">+ เพิ่มหมวดหมู่</button></div>
+    <button class="btn2 text-xs" data-act="reclass">จัดหมวดหมู่ใหม่ให้ทุกรายการอัตโนมัติ</button></section>
+  <section class="card p-4 space-y-3"><h2 class="font-bold text-base">รายชื่อผู้รับผิดชอบ</h2><p class="text-xs" style="color:var(--muted)">ดึงข้อมูลจากคอลัมน์ “ผู้รับผิดชอบ” ในไฟล์ Excel อัตโนมัติ · การแก้ไขชื่อจะอัปเดตใบงานที่เกี่ยวข้องทั้งหมด</p>
     ${workers.map((w, i) => `<div class="grid grid-cols-[1fr_auto_auto] gap-2 items-center"><input class="inp" data-f="wkname" data-i="${i}" value="${esc(w)}" aria-label="ชื่อผู้รับผิดชอบ">
-      <span class="text-xs">${wu(w)} รายการ</span><button class="btn2" style="color:var(--bad)" data-act="delwk" data-i="${i}">ลบ</button></div>`).join("") || `<p class="text-sm" style="color:var(--muted)">ยังไม่มีรายชื่อ</p>`}
-    <div class="grid grid-cols-[1fr_auto] gap-2"><input id="newWk" class="inp" placeholder="ชื่อผู้รับผิดชอบใหม่"><button class="btn" data-act="addwk">+ เพิ่ม</button></div></section></div>`;
+      <span class="text-xs font-medium">${wu(w)} รายการ</span><button class="btn2 btn-del text-xs" style="min-height:2rem;padding:.15rem .6rem" data-act="delwk" data-i="${i}">ลบ</button></div>`).join("") || `<p class="text-sm" style="color:var(--muted)">ยังไม่มีรายชื่อผู้รับผิดชอบ</p>`}
+    <div class="grid grid-cols-[1fr_auto] gap-2"><input id="newWk" class="inp" placeholder="ระบุชื่อผู้รับผิดชอบใหม่"><button class="btn" data-act="addwk">+ เพิ่มรายชื่อ</button></div></section></div>`;
 }
 
 /* ===== เหตุการณ์ ===== */
@@ -1486,7 +2533,8 @@ V.addEventListener("click", async e => {
   else if (a === "per") { per = b.dataset.p; statKey = ""; }
   else if (a === "sortdir") { tSort === "date" ? sortAsc = !sortAsc : (tSort = "date", sortAsc = false); }
   else if (a === "tsort") { const k = b.dataset.k; tSort === k ? sortAsc = !sortAsc : (tSort = k, sortAsc = false); }
-  else if (a === "tstatus") tStatus = b.dataset.k;
+  else if (a === "tstatus") { tStatus = b.dataset.k; tPage = 1; }
+  else if (a === "tpage") { tPage = Math.max(1, Number(b.dataset.p) || 1); }
   else if (a === "expmenu") { expMenu = !expMenu; render(); return; }
   else if (a === "dexp") { const k = b.dataset.k; expMenu = false; render(); setTimeout(() => doExport(k), 0); return; }
   else if (a === "gotoday") { document.querySelector(`[data-dayhdr="${b.dataset.d}"]`)?.scrollIntoView({behavior:"smooth", block:"start"}); return; }
@@ -1556,7 +2604,8 @@ V.addEventListener("change", e => {
     }
     else if (t.id === "fa") { fa = t.value; render(); }
     else if (t.id === "statSel") { statKey = t.value; render(); }
-    else if (t.id === "tDateSel") { tDate = t.value; render(); }
+    else if (t.id === "tDateSel") { tDate = t.value; tPage = 1; render(); }
+    else if (t.id === "tPageSel") { tPage = Math.max(1, Number(t.value) || 1); render(); }
     else if (t.id === "fc") { fc = t.value; render(); }
     else if (t.id === "showOk") { showOk = t.checked; render(); }
     return;
@@ -1634,7 +2683,7 @@ let camStream = null, camDz = "", camFacing = "environment";
 const camStop = () => { camStream?.getTracks().forEach(t => t.stop()); camStream = null; };
 async function camStart() {
   camStop(); const m = $("#camMsg");
-  try { camStream = await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:camFacing}}, audio:false}); $("#camV").srcObject = camStream; m.textContent = "กด “ถ่ายรูป” ได้หลายภาพ แล้วกด “ปิด” เมื่อเสร็จ"; }
+  try { camStream = await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:camFacing}}, audio:false}); $("#camV").srcObject = camStream; m.textContent = "กด “ถ่ายภาพ” ได้หลายภาพ แล้วกด “ปิด” เมื่อเสร็จ"; }
   catch (e) { m.textContent = "เปิดกล้องไม่ได้: " + (e.name === "NotAllowedError" ? "ยังไม่ได้อนุญาตให้เว็บใช้กล้อง" : e.name === "NotFoundError" ? "ไม่พบกล้องในอุปกรณ์นี้" : e.message); }
 }
 $("#camX").onclick = () => $("#camD").close(); $("#camD").addEventListener("close", camStop);
@@ -1671,7 +2720,7 @@ function fixThaiClone(doc) {
     #dashCap .dhead { padding-bottom:1rem !important; }`;
   doc.head.appendChild(st);
 }
-function sanitizeColorString(val, fallback = "#4f63d2") {
+function sanitizeColorString(val, fallback = "#1e3a5f") {
   if (!val || typeof val !== "string") return val;
   if (!/(?:color\(|color-mix\(|oklch\(|oklab\(|lab\(|lch\()/i.test(val)) return val;
   try {
@@ -1691,7 +2740,7 @@ function sanitizeCssColorsInDoc(doc, rootEl) {
     for (const prop of props) {
       const v = cs[prop];
       if (v && /(?:color\(|color-mix\(|oklch\(|oklab\(|lab\(|lch\()/i.test(v)) {
-        const fb = prop === "backgroundColor" || prop === "outlineColor" ? "transparent" : "#1e293b";
+        const fb = prop === "backgroundColor" || prop === "outlineColor" ? "transparent" : "#0f172a";
         restoreList.push({el, prop, prev:el.style[prop]});
         el.style[prop] = sanitizeColorString(v, fb);
       }
@@ -1703,7 +2752,7 @@ function fixCloneAndColors(doc) {
   fixThaiClone(doc);
   doc.querySelectorAll("style").forEach((styleEl) => {
     if (styleEl.textContent && /(?:color\(|color-mix\(|oklch\(|oklab\(|lab\(|lch\()/i.test(styleEl.textContent)) {
-      styleEl.textContent = styleEl.textContent.replace(/(?:color-mix\([^;{}()]*(?:\([^;{}()]*\)[^;{}()]*)*\)|color\([^;{}()]*\)|oklch\([^;{}()]*\)|oklab\([^;{}()]*\))/gi, "#4f63d2");
+      styleEl.textContent = styleEl.textContent.replace(/(?:color-mix\([^;{}()]*(?:\([^;{}()]*\)[^;{}()]*)*\)|color\([^;{}()]*\)|oklch\([^;{}()]*\)|oklab\([^;{}()]*\))/gi, "#1e3a5f");
     }
   });
   if (doc.body) sanitizeCssColorsInDoc(doc, doc.body);
@@ -1764,7 +2813,7 @@ let sx = 0; $("#lbI").addEventListener("touchstart", e => sx = e.touches[0].clie
 $("#lbI").addEventListener("touchend", e => { const d = e.changedTouches[0].clientX - sx; if (Math.abs(d) > 50) step(d > 0 ? -1 : 1); });
 
 /* ===== ส่งออกรายงาน (PDF / Excel) ===== */
-const RC = {[WAIT]:"#d97706", [PROG]:"#0284c7", [CLOSED]:"#059669"};
+const RC = {[WAIT]:"#b45309", [PROG]:"#0369a1", [CLOSED]:"#15803d"};
 function reportData(o) {
   const all = recs.filter(r => (!o.from || r.date >= o.from) && (!o.to || r.date <= o.to));
   const abn = all.filter(r => r.result === "ab"), open = abn.filter(r => effStatus(r) !== CLOSED);
@@ -1798,7 +2847,7 @@ function exportXlsx(o) {
   D.list.forEach(r => {
     const a = [r.order, r.date, r.entryType || "ตรวจพื้นที่", canonZone(r.zone, r.area, r.entryType), r.area, "พบสิ่งผิดปกติ", r.type];
     if (r.subs.length) r.subs.forEach((x, i) => L.push([...a, x.text, r.orig, r.onsite, [r.note, x.note].filter(Boolean).join(" | "), r.worker, r.due, x.status, r.inspector, r.pdf, r.stamp, r.ticket, r.category, `ข้อ ${i + 1}`, x.closedAt ? fmtT(x.closedAt) : "", i ? "" : r.photos.length, (x.after || []).length, r.duty, r.afterNote]));
-    else L.push([...a, r.detail, r.orig, r.onsite, r.note, r.worker, r.due, r.status, r.inspector, r.pdf, r.stamp, r.ticket, r.category, "", r.closedAt ? fmtT(x.closedAt) : "", r.photos.length, (r.after || []).length, r.duty, r.afterNote]);
+    else L.push([...a, r.detail, r.orig, r.onsite, r.note, r.worker, r.due, r.status, r.inspector, r.pdf, r.stamp, r.ticket, r.category, "", r.closedAt ? fmtT(r.closedAt) : "", r.photos.length, (r.after || []).length, r.duty, r.afterNote]);
   });
   put("รายการปัญหา", L, [8, 12, 16, 16, 22, 14, 16, 40, 24, 28, 34, 16, 12, 16, 14, 10, 18, 18, 16, 10, 20, 9, 9, 16, 20]);
   saveWb(wb, fname("xlsx"));
@@ -1821,7 +2870,7 @@ async function exportPdf(o) {
       const blk = mk(html);
       for (let t = 0; t < 4; t++) { const c = cols[ci]; c.appendChild(blk); if (c.offsetHeight <= LIM - top.offsetHeight || c.children.length === 1) return; c.removeChild(blk); if (ci < nc - 1) ci++; else newPage(); }
     };
-    const pl = (lbl, a) => a && a.length && o.ph ? `<div class="pg"><b>${lbl}</b>${a.slice(0, 8).map(u => /^data:image/.test(u) ? `<img class="ph" src="${u}">` : `<span class="ph">🔗 ลิงก์รูป</span>`).join("")}${a.length > 8 ? `<span class="im">+${a.length - 8}</span>` : ""}</div>` : "";
+    const pl = (lbl, a) => a && a.length && o.ph ? `<div class="pg"><b>${lbl}</b>${a.slice(0, 8).map(u => /^data:image/.test(u) ? `<img class="ph" src="${u}">` : `<span class="ph">ลิงก์รูป</span>`).join("")}${a.length > 8 ? `<span class="im">+${a.length - 8}</span>` : ""}</div>` : "";
     newPage();
     addTop(`<div class="hd"><div><h1>รายงานสรุปผลตรวจเวรวันหยุด</h1><div class="im">บริษัท ไอ-เทล คอร์ปอเรชั่น จำกัด (มหาชน) · มาตรฐาน ${TOTAL_ZONES} Zone (${TOTAL_POINTS} จุดตรวจ)</div></div><div class="im" style="text-align:right">ช่วงวันที่ ${fmtD(o.from)} – ${fmtD(o.to)}<br>ออกรายงาน ${fmtT(Date.now())}</div></div>`);
     const sh = ["ตรวจทั้งหมด", "พบปัญหา", "% พบปัญหา", "ปกติ", "% ปกติ", "ปิดแล้ว", "งานค้าง", "% สำเร็จ*"];
@@ -1855,84 +2904,9 @@ async function exportPdf(o) {
   } finally { if (typeof restoreHost === "function") restoreHost(); host.remove(); }
 }
 
-/* ===== ฉากตกแต่ง + ธีมตามเทศกาล ===== */
-const BUDDHIST = [[2026,3,3],[2026,5,31],[2026,7,29],[2027,2,21],[2027,5,20],[2027,7,18]];
-const CNY = {2026:[2,17], 2027:[2,6], 2028:[1,26], 2029:[2,13], 2030:[2,3], 2031:[1,23], 2032:[2,11], 2033:[1,31], 2034:[2,19], 2035:[2,8]};
-function festivalOf(dt) {
-  const y = dt.getFullYear(), m = dt.getMonth() + 1, d = dt.getDate(), U = (yy, mm, dd) => Date.UTC(yy, mm - 1, dd) / 864e5, n = U(y, m, d);
-  if (m === 4 && d >= 11 && d <= 16) return "songkran";
-  if (BUDDHIST.some(([yy, mm, dd]) => Math.abs(n - U(yy, mm, dd)) <= 1)) return "buddhist";
-  const c = CNY[y]; if (c && n >= U(y, c[0], c[1]) - 2 && n <= U(y, c[0], c[1]) + 7) return "cny";
-  if ((m === 12 && d >= 28) || (m === 1 && d <= 3)) return "newyear";
-  if (m === 12) return "xmas";
-  return "";
-}
-(function stageInit() {
-  const wave = (name, f, rest, a, b, win = [[28, 54], [82, 100]]) => {
-    const pts = [[0, rest]];
-    win.forEach(([s0, e]) => { pts.push([s0, rest]); for (let i = 1; i < 8; i++) pts.push([s0 + (e - s0) * i / 8, i % 2 ? a : b]); pts.push([e, rest]); });
-    return `@keyframes ${name}{` + pts.map(([p, v]) => `${p.toFixed(2)}%{${f(v)}}`).join("") + "}";
-  };
-  const st = document.createElement("style");
-  st.textContent = wave("mop", v => `transform:translateX(${v}px)`, 0, -16, 10) + wave("broom", v => `transform:rotate(${v}deg)`, 0, -24, 16) + wave("broomB", v => `transform:rotate(${v}deg)`, 0, -24, 16, [[48, 62]])
-    + wave("duster", v => `transform:rotate(${v}deg)`, 0, -30, 30) + wave("spray", v => `transform:rotate(${v}deg)`, 0, -10, 8);
-  document.head.appendChild(st);
-  const cos = (x, y) => `<g class="cos cos-xmas" transform="rotate(8 ${x} ${y - 10})"><path d="M${x - 15} ${y - 13} Q${x - 6} ${y - 32} ${x + 12} ${y - 42} Q${x + 8} ${y - 26} ${x + 16} ${y - 13}Z" fill="#dc2626"/><rect x="${x - 16}" y="${y - 16}" width="34" height="7" rx="3.5" fill="#fff"/><circle cx="${x + 12}" cy="${y - 43}" r="5" fill="#fff"/></g>
-    <g class="cos cos-newyear"><path d="M${x - 12} ${y - 13} L${x} ${y - 44} L${x + 12} ${y - 13}Z" fill="#a855f7"/><path d="M${x - 8} ${y - 23}h16M${x - 4} ${y - 33}h8" stroke="#fde68a" stroke-width="2.5"/><circle cx="${x}" cy="${y - 45}" r="4" fill="#fbbf24"/></g>
-    <g class="cos cos-cny"><path d="M${x - 14} ${y + 17} L${x} ${y + 22} L${x + 14} ${y + 17} V${y + 27} L${x} ${y + 22} L${x - 14} ${y + 27}Z" fill="#dc2626"/><circle cx="${x}" cy="${y + 23}" r="4" fill="#fbbf24" stroke="#b45309"/></g>
-    <g class="cos cos-songkran"><g fill="#0f172a"><rect x="${x - 15}" y="${y - 6}" width="13" height="8" rx="3"/><rect x="${x + 2}" y="${y - 6}" width="13" height="8" rx="3"/></g><path d="M${x - 2} ${y - 3}h4" stroke="#0f172a" stroke-width="2"/>
-      ${[-12, -6, 0, 6, 12].map((dx, i) => `<circle cx="${x + dx}" cy="${y + 19 + (i % 2 ? 3 : 0) + (dx === 0 ? 1 : 0)}" r="3.4" fill="${["#fde047", "#fb7185", "#38bdf8"][i % 3]}"/>`).join("")}</g>
-    <g class="cos cos-buddhist"><path d="M${x - 14} ${y + 16} Q${x} ${y + 26} ${x + 14} ${y + 16} V${y + 22} Q${x} ${y + 32} ${x - 14} ${y + 22}Z" fill="#fff" stroke="#f5d68a"/><g transform="translate(${x} ${y - 21})"><ellipse cx="-5" rx="3.5" ry="7" transform="rotate(-30 -5 0)" fill="#f9a8d4"/><ellipse cx="5" rx="3.5" ry="7" transform="rotate(30 5 0)" fill="#f9a8d4"/><ellipse cy="-1" rx="3.5" ry="8" fill="#f472b6"/></g></g>`;
-  const body = (c, c2) => `<path class="tail" d="M20 64 C2 58 2 36 14 32" fill="none" stroke="${c}" stroke-width="9" stroke-linecap="round"/><ellipse cx="50" cy="64" rx="30" ry="19" fill="${c}"/><ellipse cx="50" cy="70" rx="17" ry="11" fill="${c2}"/><ellipse class="leg" cx="36" cy="82" rx="9" ry="6" fill="${c}"/><ellipse class="leg l2" cx="66" cy="82" rx="9" ry="6" fill="${c}"/>`;
-  const cat = (c, c2) => `<svg class="catsvg" viewBox="0 0 100 90" aria-hidden="true">${body(c, c2)}<circle cx="72" cy="40" r="20" fill="${c}"/><path d="M56 30 L55 8 L72 21Z" fill="${c}"/><path d="M72 21 L90 8 L88 30Z" fill="${c}"/><path d="M58 25 L58 15 L67 22Z" fill="#fbcfe8"/><path d="M77 22 L85 15 L85 26Z" fill="#fbcfe8"/>
-    <circle cx="64" cy="40" r="3" fill="#3b2f4a"/><circle cx="79" cy="40" r="3" fill="#3b2f4a"/><circle cx="65" cy="39" r="1" fill="#fff"/><circle cx="80" cy="39" r="1" fill="#fff"/><ellipse cx="60" cy="48" rx="4" ry="2.6" fill="#fda4af" opacity=".75"/><ellipse cx="84" cy="48" rx="4" ry="2.6" fill="#fda4af" opacity=".75"/>
-    <path d="M69.5 44h5L72 47Z" fill="#fb7185"/><path d="M72 47Q69 52 66 49M72 47Q75 52 78 49" stroke="#3b2f4a" stroke-width="1.4" fill="none" stroke-linecap="round"/><path d="M86 46L97 43M86 49L97 51" stroke="#3b2f4a" stroke-width="1" opacity=".5"/>${cos(72, 40)}</svg>`;
-  const dog = (c, c2, ear) => `<svg class="catsvg" viewBox="0 0 100 90" aria-hidden="true"><path class="tail" d="M22 58 Q6 50 12 32" fill="none" stroke="${c}" stroke-width="9" stroke-linecap="round"/><ellipse cx="50" cy="64" rx="30" ry="19" fill="${c}"/><ellipse cx="50" cy="70" rx="17" ry="11" fill="${c2}"/><ellipse class="leg" cx="36" cy="82" rx="9" ry="6" fill="${c}"/><ellipse class="leg l2" cx="66" cy="82" rx="9" ry="6" fill="${c}"/>
-    <ellipse cx="55" cy="38" rx="8" ry="15" fill="${ear}" transform="rotate(14 55 38)"/><circle cx="72" cy="42" r="19" fill="${c}"/><ellipse cx="88" cy="32" rx="7" ry="14" fill="${ear}" transform="rotate(-24 88 32)"/><ellipse cx="82" cy="50" rx="12" ry="9" fill="${c2}"/><ellipse cx="92" cy="47" rx="4.5" ry="3.5" fill="#3b2f4a"/>
-    <circle cx="65" cy="40" r="3" fill="#3b2f4a"/><circle cx="79" cy="40" r="3" fill="#3b2f4a"/><circle cx="66" cy="39" r="1" fill="#fff"/><circle cx="80" cy="39" r="1" fill="#fff"/><path d="M82 56Q86 58 88 54" stroke="#3b2f4a" stroke-width="1.4" fill="none"/><ellipse cx="86" cy="60" rx="3.5" ry="4.5" fill="#fb7185"/>${cos(72, 42)}</svg>`;
-  const tools = {
-    mop:`<svg class="tool mop" viewBox="0 0 60 80"><line x1="30" y1="2" x2="30" y2="52" stroke="#a16207" stroke-width="4" stroke-linecap="round"/><rect x="14" y="50" width="32" height="8" rx="3" fill="#60a5fa"/><path d="M16 58v14M23 58v16M30 58v14M37 58v16M44 58v14" stroke="#93c5fd" stroke-width="4" stroke-linecap="round"/></svg>`,
-    broom:`<svg class="tool broom" viewBox="0 0 60 80"><line x1="34" y1="2" x2="24" y2="50" stroke="#a16207" stroke-width="4" stroke-linecap="round"/><path d="M12 50 L38 46 L44 74 L8 74Z" fill="#fbbf24"/><path d="M16 56L14 74M24 54L22 74M32 52L30 74" stroke="#d97706" stroke-width="2"/></svg>`,
-    duster:`<svg class="tool duster" viewBox="0 0 60 80"><line x1="30" y1="78" x2="30" y2="30" stroke="#a16207" stroke-width="4" stroke-linecap="round"/><ellipse cx="30" cy="20" rx="16" ry="13" fill="#f9a8d4"/><ellipse cx="22" cy="16" rx="7" ry="9" fill="#fbcfe8"/><ellipse cx="38" cy="16" rx="7" ry="9" fill="#fbcfe8"/><ellipse cx="30" cy="9" rx="6" ry="8" fill="#f472b6"/></svg>`,
-    spray:`<svg class="tool spray" viewBox="0 0 60 80"><rect x="18" y="34" width="22" height="38" rx="6" fill="#67e8f9" stroke="#0891b2" stroke-width="2"/><rect x="22" y="22" width="14" height="14" rx="3" fill="#0ea5e9"/><path d="M36 24 L54 21 V28 L36 31Z" fill="#0284c7"/><path d="M57 22q4 2 0 5M60 19q6 5 0 11" stroke="#7dd3fc" stroke-width="2" fill="none" stroke-linecap="round"/></svg>`
-  };
-  const pet = (cls, svg, t, v) => `<div class="cat ${cls}" style="${v}"><div class="flip">${svg}${tools[t]}</div></div>`;
-  const rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
-  const fall = (ch, n, col) => Array.from({length:n}, (_, i) => `<span class="fall" style="left:${(i * 100 / n + rnd(0, 4)).toFixed(0)}%;animation-duration:${rnd(5, 10).toFixed(1)}s;animation-delay:-${rnd(0, 9).toFixed(1)}s;font-size:${rnd(11, 18).toFixed(0)}px;${col ? "color:" + pick(col) : ""}">${ch}</span>`).join("");
-  const lantern = x => `<svg class="swing" style="left:${x}%" width="44" height="76" viewBox="0 0 44 76"><path d="M22 0V10" stroke="#b45309" stroke-width="2"/><rect x="14" y="8" width="16" height="5" rx="2" fill="#f59e0b"/><ellipse cx="22" cy="30" rx="18" ry="19" fill="#dc2626"/><path d="M22 11V49M10 16Q6 30 10 44M34 16Q38 30 34 44" stroke="#fca5a5" stroke-width="1.2" fill="none"/><rect x="14" y="48" width="16" height="5" rx="2" fill="#f59e0b"/><path d="M22 53V70M17 53L16 66M27 53L28 66" stroke="#f59e0b" stroke-width="2"/></svg>`;
-  const tree = `<svg class="fx-tree" style="position:absolute;left:3%;bottom:30px" width="52" height="76" viewBox="0 0 52 76"><path d="M26 4L8 30H18L4 54H22V68H30V54H48L34 30H44Z" fill="#16a34a"/><circle cx="20" cy="30" r="2.6" fill="#fde047"/><circle cx="32" cy="44" r="2.6" fill="#f43f5e"/><circle cx="16" cy="50" r="2.6" fill="#60a5fa"/><path d="M26 0l2 5h5l-4 3 2 5-5-3-5 3 2-5-4-3h5z" fill="#fbbf24"/></svg>`;
-  const FX = {
-    xmas:`<div class="fx fx-xmas">${fall("❄", 16)}${tree}</div>`,
-    newyear:`<div class="fx fx-newyear">${fall("■", 22, ["#f472b6", "#fbbf24", "#60a5fa", "#34d399", "#c084fc"])}<span class="sp" style="left:14%;top:30px;font-size:22px">🎆</span><span class="sp" style="left:70%;top:20px;font-size:24px;animation-delay:-1.4s">🎇</span></div>`,
-    cny:`<div class="fx fx-cny">${lantern(38)}${lantern(52)}${lantern(66)}${fall("🧧", 4)}<span class="sp" style="left:30%;top:24px;font-size:22px">🎆</span></div>`,
-    songkran:`<div class="fx fx-songkran">${[6, 17, 29, 42, 55, 67, 79, 90].map((x, i) => `<span class="rp" style="left:${x}%;animation-delay:-${i * .4}s"><b></b><i></i><i></i><i></i><i></i></span>`).join("")}${fall("💧", 14)}</div>`,
-    buddhist:`<div class="fx fx-buddhist"><div class="glow"></div>${[8, 24, 41, 58, 74, 90].map((x, i) => `<span class="rise" style="left:${x}%;animation-delay:-${i * 1.5}s;font-size:22px">🪷</span>`).join("")}</div>`
-  };
-  const OPT = [["auto", "อัตโนมัติ (ตามวันที่)"], ["none", "ปกติ"], ["xmas", "🎄 คริสต์มาส"], ["newyear", "🎆 ปีใหม่"], ["cny", "🧧 ตรุษจีน"], ["songkran", "💦 สงกรานต์"], ["buddhist", "🪷 วันพระใหญ่"]];
-  const stage = $("#stage");
-  stage.innerHTML = `<div class="scene" aria-hidden="true">
-      <div class="cloud" style="top:26px;animation-delay:-8s"></div><div class="cloud" style="top:56px;transform:scale(.7);animation-duration:62s;animation-delay:-30s"></div>
-      <svg class="web" viewBox="0 0 90 90"><g stroke="#b9a8d0" stroke-width="1.2" fill="none"><path d="M90 0 L0 0 M90 0 L0 52 M90 0 L30 90 M90 0 L90 90"/><path d="M70 0 Q64 16 90 22 M48 0 Q40 30 90 44 M26 0 Q22 44 90 66"/></g></svg>
-      <span class="sp" style="left:30%;top:50px">✨</span><span class="sp" style="left:56%;top:34px;animation-delay:-1.2s">✨</span><span class="sp" style="left:88%;top:96px;animation-delay:-2s">💫</span>
-      ${Object.values(FX).join("")}<div class="floor"></div></div>
-    <label class="themesel"><span class="sr-only">ธีมเทศกาล</span><select id="themeSel" class="inp" aria-label="ธีมเทศกาล">${OPT.map(([v, t]) => `<option value="${v}">${t}</option>`).join("")}</select></label>
-    ${pet("", cat("#fdba74", "#fff7ed"), "mop", "--d:26s;--dl:0s;--x0:2%;--x1:64%;--f0:1;--f1:-1;bottom:-36px")}
-    ${pet("dogB", dog("#c08457", "#f5e1c8", "#7c4a22"), "broom", "")}
-    ${pet("", cat("#fde68a", "#fffbeb"), "duster", "--d:22s;--dl:-10s;--x0:54%;--x1:78%;--f0:1;--f1:-1")}
-    ${pet("", dog("#f1f5f9", "#ffffff", "#a16207"), "spray", "--d:20s;--dl:-4s;--x0:10%;--x1:44%;--f0:1;--f1:-1")}`;
-  const apply = () => {
-    let pref = "auto"; try { pref = localStorage.getItem("itl_theme") || "auto"; } catch {}
-    const f = pref === "auto" ? festivalOf(new Date()) : pref === "none" ? "" : pref;
-    if (f) document.documentElement.dataset.fest = f; else delete document.documentElement.dataset.fest;
-    $("#themeSel").value = pref;
-  };
-  $("#themeSel").onchange = e => { try { localStorage.setItem("itl_theme", e.target.value); } catch {} apply(); };
-  apply();
-})();
-
-/* ===== ไอคอนหน้าจอหลัก ===== */
+/* ===== ไอคอนหน้าจอหลัก (Corporate Navy & Slate) ===== */
 (function iconFallback() {
-  const SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#dbe4ff"/><stop offset=".6" stop-color="#e9e3ff"/><stop offset="1" stop-color="#f6e6f0"/></linearGradient></defs><rect width="512" height="512" fill="url(#g)"/><circle cx="256" cy="262" r="196" fill="#ffffff" opacity=".6"/><g transform="translate(96 100) scale(5)"><path d='M8 30L10 11L22 22Z' fill='#fdba74'/><path d='M20 22L32 11L34 30Z' fill='#fdba74'/><path d='M10.5 27L11.5 16L18 22Z' fill='#fbcfe8'/><circle cx='21' cy='38' r='14' fill='#fdba74'/><ellipse cx='21' cy='44' rx='7' ry='5' fill='#fff7ed'/><circle cx='16' cy='36' r='2' fill='#3b2f4a'/><circle cx='26' cy='36' r='2' fill='#3b2f4a'/><circle cx='16.6' cy='35.3' r='.7' fill='#fff'/><circle cx='26.6' cy='35.3' r='.7' fill='#fff'/><path d='M19.5 40h3L21 42Z' fill='#fb7185'/><path d='M21 42Q19.5 44.5 18 43M21 42Q22.5 44.5 24 43' stroke='#3b2f4a' stroke-width='.8' fill='none' stroke-linecap='round'/><ellipse cx='13' cy='41' rx='2.4' ry='1.5' fill='#fda4af' opacity=".7"/><ellipse cx='29' cy='41' rx='2.4' ry='1.5' fill='#fda4af' opacity=".7"/><ellipse cx='33' cy='33' rx='5' ry='11' fill='#7c4a22' transform='rotate(10 33 33)'/><ellipse cx='57' cy='33' rx='5' ry='11' fill='#7c4a22' transform='rotate(-10 57 33)'/><circle cx='45' cy='40' r='13' fill='#c08457'/><ellipse cx='47' cy='46' rx='7' ry='5' fill='#f5e1c8'/><circle cx='40' cy='37' r='2' fill='#3b2f4a'/><circle cx='50' cy='37' r='2' fill='#3b2f4a'/><circle cx='40.6' cy='36.3' r='.7' fill='#fff'/><circle cx='50.6' cy='36.3' r='.7' fill='#fff'/><ellipse cx='47' cy='43.6' rx='2.6' ry='2' fill='#3b2f4a'/><path d='M47 45.5V47.5Q45 49 43.5 47.5M47 47.5Q49 49 50.5 47.5' stroke='#3b2f4a' stroke-width='.8' fill='none' stroke-linecap='round'/><ellipse cx='48.5' cy='50.5' rx='2' ry='2.6' fill='#fb7185'/></g><path d="M120 420Q256 452 392 420" stroke="#4f63d2" stroke-opacity=".25" stroke-width="10" fill="none" stroke-linecap="round"/></svg>`;
+  const SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512"><rect width="512" height="512" rx="64" fill="#1e3a5f"/><rect x="44" y="44" width="424" height="424" rx="40" fill="none" stroke="#60a5fa" stroke-width="12" stroke-opacity=".35"/><path d="M156 266l64 64 136-148" fill="none" stroke="#ffffff" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   const probe = new Image();
   probe.onerror = () => {
     const src = new Image(); src.onload = () => {
@@ -1940,7 +2914,7 @@ function festivalOf(dt) {
       const set = (sel, href) => { document.querySelectorAll(sel).forEach(l => l.setAttribute("href", href)); };
       const i192 = png(192), i512 = png(512);
       set('link[rel="icon"]', i192); set('link[rel="apple-touch-icon"]', png(180));
-      const man = {name:"ติดตามผลตรวจเวรวันหยุด", short_name:"ตรวจเวร", start_url:location.href.split("#")[0], scope:location.href.split("#")[0].replace(/[^/]*$/, ""), display:"standalone", background_color:"#f5f7fb", theme_color:"#4f63d2", lang:"th",
+      const man = {name:"ระบบติดตามผลการตรวจเวรวันหยุด", short_name:"ตรวจเวร", start_url:location.href.split("#")[0], scope:location.href.split("#")[0].replace(/[^/]*$/, ""), display:"standalone", background_color:"#f1f5f9", theme_color:"#1e3a5f", lang:"th",
         icons:[{src:i192, sizes:"192x192", type:"image/png", purpose:"any"}, {src:i512, sizes:"512x512", type:"image/png", purpose:"any"}, {src:i512, sizes:"512x512", type:"image/png", purpose:"maskable"}]};
       set('link[rel="manifest"]', URL.createObjectURL(new Blob([JSON.stringify(man)], {type:"application/manifest+json"})));
     };
@@ -1948,6 +2922,24 @@ function festivalOf(dt) {
   };
   probe.src = "icon-192.png";
 })();
+
+
+/* ===== ระบบเปลี่ยนโทนสี Glassmorphism (5 โทนสี) ===== */
+const THEME_KEY = "itl3_glass_theme";
+function applyGlassTheme(th) {
+  const valid = ["indigo", "midnight", "ocean", "emerald", "rose"];
+  const chosen = valid.includes(th) ? th : "indigo";
+  document.documentElement.setAttribute("data-theme", chosen);
+  localStorage.setItem(THEME_KEY, chosen);
+  document.querySelectorAll(".th-dot").forEach(btn => {
+    btn.setAttribute("aria-pressed", btn.dataset.theme === chosen ? "true" : "false");
+  });
+}
+document.querySelectorAll(".th-dot").forEach(btn => {
+  btn.addEventListener("click", () => applyGlassTheme(btn.dataset.theme));
+});
+applyGlassTheme(localStorage.getItem(THEME_KEY) || "indigo");
+
 startSync();
 render();
 </script>
