@@ -1307,6 +1307,17 @@
   <div id="view"></div>
 </main>
 
+<dialog id="ticketModal" class="card p-0 w-[min(56rem,96vw)] max-h-[90dvh] overflow-hidden" style="color:var(--ink)">
+  <div class="flex items-center justify-between px-4 py-3" style="background:var(--btn-surface);border-bottom:1px solid var(--line)">
+    <div class="flex items-center gap-2">
+      <span class="font-bold text-base" style="color:var(--brand)">รายละเอียดและแก้ไขใบงาน</span>
+      <span id="tmTicketNo" class="font-mono text-xs px-2 py-0.5 rounded" style="background:var(--brand-soft);color:var(--brand)"></span>
+    </div>
+    <button type="button" class="btn2 text-xs" style="min-height:2rem;padding:.2rem .7rem" onclick="closeTicketModal()">ปิดหน้าต่าง ✕</button>
+  </div>
+  <div id="ticketModalBody" class="p-4 overflow-y-auto max-h-[calc(90dvh-3.6rem)]"></div>
+</dialog>
+
 <dialog id="lb" class="lb">
   <div class="w-full h-full flex flex-col items-center justify-center p-3 text-white">
     <div class="flex justify-between items-center w-full max-w-3xl mb-2">
@@ -2081,6 +2092,8 @@ $("#tpl").onclick = () => {
 let statKey = "", sortAsc = false, tStatus = "all", tDate = "", tSort = "date", expMenu = false, tPage = 1;
 const T_PAGE_SIZE = 10;
 let typeMode = "chart";
+let zDetailFilter = "all";
+let modalTicketId = null;
 let view = "day", per = "month", q = "", fst = "", fz = "", fa = "", fc = "", showOk = true, ptq = "";
 const editSubs = new Set();
 const byOpen = (a, b) => (effStatus(a) === CLOSED) - (effStatus(b) === CLOSED) || (a.ticket || "").localeCompare(b.ticket || "");
@@ -2103,6 +2116,7 @@ function render() {
     console.error("Render error:", err);
     vw.innerHTML = `<div class="card p-4" style="color:var(--bad)"><b>แสดงผลหน้านี้ไม่สำเร็จ:</b> ${esc(err && err.message ? err.message : err)}</div>`;
   }
+  if (modalTicketId && $("#ticketModal")?.open) renderTicketModal();
   if (flashId) setTimeout(() => { flashId = null; }, 1200);
   fabUpdate();
 }
@@ -2141,7 +2155,7 @@ function vDay() {
             <button class="btn2 btn-del text-xs" style="min-height:1.9rem;padding:.15rem .55rem" data-act="daydel" data-d="${d}" title="ลบข้อมูลวันที่นี้" aria-label="ลบข้อมูลวันที่นี้">ลบชุดข้อมูล</button>
           </div>
           <button class="text-left" data-act="day" data-d="${d}">
-            <span class="text-xs sm:text-sm" style="color:var(--ink-soft)">ตรวจ 13 Zone (<b>${mainRows.length}/${TOTAL_POINTS}</b> จุด)${extraRows.length ? ` · นอกหมวด ${extraRows.length}` : ""} · พบปัญหา <b style="color:${abn.length ? "var(--bad)" : "var(--done)"}">${abn.length}</b> (${pct(abn.length, all.length)}%)${open ? ` · <b style="color:var(--wait)">คงค้าง ${open}</b>` : abn.length ? ` · <b style="color:var(--done)">ปิดประเด็นครบถ้วน</b>` : ""}</span>
+            <span class="text-xs sm:text-sm" style="color:var(--ink-soft)">ตรวจ <b>${mainRows.length}/${TOTAL_POINTS}</b> จุด${extraRows.length ? ` (+นอก ${extraRows.length})` : ""} · ปัญหา <b style="color:${abn.length ? "var(--bad)" : "var(--done)"}">${abn.length}</b>${open ? ` · <b style="color:var(--wait)">ค้าง ${open}</b>` : abn.length ? ` · <b style="color:var(--done)">ปิดครบ</b>` : ""}</span>
           </button>
         </div>`;
     return `<section class="card overflow-hidden" data-dayhdr="${d}">${hdr}${body}</section>`;
@@ -2343,7 +2357,7 @@ function vStat() {
               <span class="px-2 py-0.5 rounded text-[11px]" style="background:color-mix(in srgb,var(--prog) 14%,transparent);color:var(--prog)">${list.length} รายการ</span>
             </div>
             <div class="mt-1 space-y-1">
-              ${list.map(r => `<button class="w-full text-left text-xs flex items-center justify-between gap-2 py-0.5 hover:underline" style="color:var(--ink)" data-act="gotoissue" data-id="${r.id}" data-d="${r.date}">
+              ${list.map(r => `<button class="w-full text-left text-xs flex items-center justify-between gap-2 py-0.5 hover:underline" style="color:var(--ink)" data-act="openmodal" data-id="${r.id}">
                 <span class="trunc">• <b>${esc(canonZone(r.zone, r.area, r.entryType))}</b> (${esc(r.area || "-")}) — ${esc(r.detail || "-")}</span>
                 <span class="shrink-0 font-mono" style="color:var(--brand)">${esc(r.ticket)} ↗</span>
               </button>`).join("")}
@@ -2398,23 +2412,57 @@ function vStat() {
     if (!expKeys.length) return "";
     return expKeys.map(zk => {
       if (zk === "EXTRA") {
-        return `<div class="mt-3 p-3 rounded space-y-2" style="background:var(--field);border:1px solid var(--line)">
-          <div class="flex items-center justify-between"><span class="text-xs font-bold" style="color:var(--brand)">นอก 13 Zone · ตรวจทั้งหมด ${extraRows.length} (พบปัญหา ${extraAb.length} · ไม่พบปัญหา ${extraOk})</span><button type="button" class="text-xs underline" data-act="zonetoggle" data-z="EXTRA">ปิด</button></div>
-          ${extraAb.length ? extraAb.map(r => `<div class="p-2 rounded text-xs flex flex-wrap items-center justify-between gap-2" style="background:var(--card);border:1px solid var(--line)">
-            <button type="button" class="text-left hover:underline" data-act="gotoissue" data-id="${r.id}" data-d="${r.date}"><b>${esc(canonZone(r.zone, r.area, r.entryType))}</b> · ${esc(r.area || "-")} — ${esc(r.detail || "-")}</button>
-            ${statusPill(st(r))}
-          </div>`).join("") : `<div class="text-xs" style="color:var(--muted)">ไม่มีรายการปัญหาในหมวดนี้</div>`}
+        const list = [...extraAb].sort(byOpen);
+        const filtered = zDetailFilter === "open" ? list.filter(r => st(r) !== CLOSED) : zDetailFilter === "closed" ? list.filter(r => st(r) === CLOSED) : list;
+        return `<div class="mt-3 p-3 rounded-xl space-y-2" style="background:var(--field);border:1px solid var(--line)">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-bold" style="color:var(--brand)">นอก 13 Zone · ตรวจ ${extraRows.length} (ปัญหา ${extraAb.length} · ปกติ ${extraOk})</span>
+            <div class="flex flex-wrap items-center gap-1">
+              <button type="button" class="chipbtn text-[11px] py-0.5 px-2" data-act="zdfilter" data-f="all" aria-pressed="${zDetailFilter === "all"}">ทั้งหมด (${list.length})</button>
+              <button type="button" class="chipbtn text-[11px] py-0.5 px-2" data-act="zdfilter" data-f="open" aria-pressed="${zDetailFilter === "open"}">ค้าง (${list.filter(r => st(r) !== CLOSED).length})</button>
+              <button type="button" class="chipbtn text-[11px] py-0.5 px-2" data-act="zdfilter" data-f="closed" aria-pressed="${zDetailFilter === "closed"}">ปิดแล้ว (${list.filter(r => st(r) === CLOSED).length})</button>
+              <button type="button" class="btn2 text-xs ml-1" style="min-height:1.65rem;padding:.1rem .55rem" data-act="zonetoggle" data-z="EXTRA">ปิด ✕</button>
+            </div>
+          </div>
+          ${filtered.length ? `<div class="max-h-60 overflow-y-auto pr-1 space-y-1.5">${filtered.map(r => `<div class="px-2.5 py-1.5 rounded-lg text-xs flex items-center justify-between gap-2" style="background:var(--card);border:1px solid var(--line-soft)">
+            <button type="button" class="text-left hover:underline trunc flex-1 min-w-0" data-act="openmodal" data-id="${r.id}" title="${esc(r.detail || "-")}">
+              <span class="font-mono font-semibold" style="color:var(--brand)">${esc(r.ticket)}</span> · <b>${esc(canonZone(r.zone, r.area, r.entryType))}</b> (${esc(r.area || "-")}) — <span style="color:var(--ink-soft)">${esc(r.detail || "-")}</span>
+            </button>
+            <span class="shrink-0">${statusPill(st(r))}</span>
+          </div>`).join("")}</div>` : `<div class="text-xs" style="color:var(--muted)">ไม่มีรายการตามตัวกรอง</div>`}
         </div>`;
       }
       const zm = zone13Stats.find(z => z.id === zk);
       if (!zm) return "";
-      return `<div class="mt-3 p-3 rounded space-y-2" style="background:var(--field);border:1px solid var(--line)">
-        <div class="flex items-center justify-between"><span class="text-xs font-bold" style="color:var(--brand)">${esc(zm.id)} — ${esc(zm.desc)} (${zm.pts} จุดตรวจ) · ตรวจทั้งหมด ${zm.tot} (พบปัญหา ${zm.ab} · ไม่พบปัญหา ${zm.ok})</span><button type="button" class="text-xs underline" data-act="zonetoggle" data-z="${esc(zm.id)}">ปิด</button></div>
-        <div class="text-xs" style="color:var(--muted)">จุดตรวจ: ${esc(zm.points.join(" · "))}</div>
-        ${zm.rows.length ? zm.rows.map(r => `<div class="p-2 rounded text-xs flex flex-wrap items-center justify-between gap-2" style="background:var(--card);border:1px solid var(--line)">
-          <button type="button" class="text-left hover:underline" data-act="gotoissue" data-id="${r.id}" data-d="${r.date}"><b>${esc(r.area || "-")}</b> (${esc(typeOf(r))}) — ${esc(r.detail || "-")}</button>
-          ${statusPill(st(r))}
-        </div>`).join("") : `<div class="text-xs" style="color:var(--done)">✓ ไม่พบปัญหาใน ${esc(zm.id)}</div>`}
+      const list = [...zm.rows].sort(byOpen);
+      const openCnt = list.filter(r => st(r) !== CLOSED).length;
+      const closedCnt = list.filter(r => st(r) === CLOSED).length;
+      const filtered = zDetailFilter === "open" ? list.filter(r => st(r) !== CLOSED) : zDetailFilter === "closed" ? list.filter(r => st(r) === CLOSED) : list;
+      return `<div class="mt-3 p-3 rounded-xl space-y-2" style="background:var(--field);border:1px solid var(--line)">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span class="text-xs font-bold" style="color:var(--brand)">${esc(zm.id)} — ${esc(zm.desc)}</span>
+            <span class="text-xs ml-1.5" style="color:var(--muted)">(${zm.pts} จุด · ตรวจ ${zm.tot} · ปัญหา ${zm.ab} · ปกติ ${zm.ok})</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-1">
+            ${list.length ? `
+              <button type="button" class="chipbtn text-[11px] py-0.5 px-2" data-act="zdfilter" data-f="all" aria-pressed="${zDetailFilter === "all"}">ทั้งหมด (${list.length})</button>
+              <button type="button" class="chipbtn text-[11px] py-0.5 px-2" data-act="zdfilter" data-f="open" aria-pressed="${zDetailFilter === "open"}">ค้าง (${openCnt})</button>
+              <button type="button" class="chipbtn text-[11px] py-0.5 px-2" data-act="zdfilter" data-f="closed" aria-pressed="${zDetailFilter === "closed"}">ปิดแล้ว (${closedCnt})</button>
+            ` : ""}
+            <button type="button" class="btn2 text-xs ml-1" style="min-height:1.65rem;padding:.1rem .55rem" data-act="zonetoggle" data-z="${esc(zm.id)}">ปิด ✕</button>
+          </div>
+        </div>
+        <details class="text-[11px]" style="color:var(--muted)">
+          <summary class="cursor-pointer select-none hover:underline">รายชื่อจุดตรวจย่อย (${zm.pts} จุด)</summary>
+          <div class="mt-1 pl-2">${esc(zm.points.join(" · "))}</div>
+        </details>
+        ${filtered.length ? `<div class="max-h-60 overflow-y-auto pr-1 space-y-1.5">${filtered.map(r => `<div class="px-2.5 py-1.5 rounded-lg text-xs flex items-center justify-between gap-2" style="background:var(--card);border:1px solid var(--line-soft)">
+          <button type="button" class="text-left hover:underline trunc flex-1 min-w-0" data-act="openmodal" data-id="${r.id}" title="${esc(r.detail || "-")}">
+            <span class="font-mono font-semibold" style="color:var(--brand)">${esc(r.ticket)}</span> · <b>${esc(r.area || "-")}</b> <span style="color:var(--muted)">(${esc(typeOf(r))})</span> — <span style="color:var(--ink-soft)">${esc(r.detail || "-")}</span>
+          </button>
+          <span class="shrink-0">${statusPill(st(r))}</span>
+        </div>`).join("")}</div>` : `<div class="text-xs" style="color:var(--done)">✓ ${list.length ? "ไม่มีรายการตามตัวกรองที่เลือก" : "ไม่พบปัญหาใน " + esc(zm.id)}</div>`}
       </div>`;
     }).join("");
   })();
@@ -2453,7 +2501,7 @@ function vStat() {
   </div>` : "";
   const table = rowsT.length ? `<div style="overflow-x:auto"><table class="dtab"><tr><th>${shBtn("date", "วันที่ตรวจ")}</th><th>เลขที่ใบงาน</th><th>Zone</th><th>จุดตรวจย่อย</th><th>ประเภทปัญหา</th><th>รายละเอียดที่พบ</th><th>ผู้รับผิดชอบ</th><th>เวลาบันทึก</th><th>${shBtn("status", "สถานะ")}</th></tr>${pageRows.map(r => {
     const imgs = [...(r.photos || []), ...(r.after || [])];
-    return `<tr><td>${fmtD(r.date)}</td><td><button class="underline font-mono font-semibold" style="color:var(--brand)" data-act="gotoissue" data-id="${r.id}" data-d="${r.date}" title="เปิดใบงานเพื่อแก้ไข">${esc(r.ticket)}</button></td><td><b>${esc(canonZone(r.zone, r.area, r.entryType))}</b>${zoneDescOf(canonZone(r.zone, r.area, r.entryType)) ? `<div class="text-[11px]" style="color:var(--muted)">${esc(zoneDescOf(canonZone(r.zone, r.area, r.entryType)))}</div>` : ""}</td><td>${esc(r.area || "-")}</td><td>${esc(typeOf(r))}</td><td class="max-w-xs"><div class="trunc" title="${esc(r.detail || "-")}">${esc(r.detail || "-")}</div>${imgs.length ? `<div class="flex gap-1 mt-1">${imgs.slice(0, 8).map((u, pi) => `<img src="${esc(u)}" alt="รูป ${pi + 1}" style="width:26px;height:26px;border-radius:3px;object-fit:cover;cursor:zoom-in;border:1px solid var(--line)" data-act="rawph" data-urls="${esc(JSON.stringify(imgs))}" data-i="${pi}">`).join("")}</div>` : ""}</td><td>${esc(r.worker || r.inspector || "-")}</td><td class="text-xs" style="color:var(--muted)">${esc(r.stamp || "–")}</td><td>${statusPill(st(r))}</td></tr>`;
+    return `<tr><td>${fmtD(r.date)}</td><td><button class="underline font-mono font-semibold" style="color:var(--brand)" data-act="openmodal" data-id="${r.id}" title="คลิกเพื่อแก้ไขใบงานนี้">${esc(r.ticket)}</button></td><td><b>${esc(canonZone(r.zone, r.area, r.entryType))}</b>${zoneDescOf(canonZone(r.zone, r.area, r.entryType)) ? `<div class="text-[11px]" style="color:var(--muted)">${esc(zoneDescOf(canonZone(r.zone, r.area, r.entryType)))}</div>` : ""}</td><td>${esc(r.area || "-")}</td><td>${esc(typeOf(r))}</td><td class="max-w-xs"><div class="trunc" title="${esc(r.detail || "-")}">${esc(r.detail || "-")}</div>${imgs.length ? `<div class="flex gap-1 mt-1">${imgs.slice(0, 8).map((u, pi) => `<img src="${esc(u)}" alt="รูป ${pi + 1}" style="width:26px;height:26px;border-radius:3px;object-fit:cover;cursor:zoom-in;border:1px solid var(--line)" data-act="rawph" data-urls="${esc(JSON.stringify(imgs))}" data-i="${pi}">`).join("")}</div>` : ""}</td><td>${esc(r.worker || r.inspector || "-")}</td><td class="text-xs" style="color:var(--muted)">${esc(r.stamp || "–")}</td><td>${statusPill(st(r))}</td></tr>`;
   }).join("")}</table></div>${pagerHtml}` : `<p class="text-sm" style="color:var(--muted)">ไม่มีรายการตามเงื่อนไขที่เลือก</p>`;
 
   const expBtn = `<span style="position:relative;display:inline-block;z-index:60"><button type="button" class="btn" style="cursor:pointer" data-act="expmenu" aria-expanded="${expMenu}" aria-haspopup="menu">ส่งออก Dashboard ▾</button>${expMenu ? `<div class="menu dash-exp-menu" role="menu"><button type="button" role="menuitem" data-act="dexp" data-k="png">บันทึกเป็นภาพ (PNG)</button><button type="button" role="menuitem" data-act="dexp" data-k="copy">คัดลอกภาพลงคลิปบอร์ด (Copy Image)</button><button type="button" role="menuitem" data-act="dexp" data-k="pdf">บันทึกเป็นเอกสาร PDF (A4 แนวนอน)</button></div>` : ""}</span>`;
@@ -2514,7 +2562,12 @@ V.addEventListener("click", async e => {
   const r = b.dataset.id && recs.find(x => x.id === b.dataset.id);
   if (a === "day") { const d = b.dataset.d; openDays.has(d) ? openDays.delete(d) : openDays.add(d); animNext = true; }
   else if (a === "cardtoggle") { const id = b.dataset.id; openCards.has(id) ? openCards.delete(id) : openCards.add(id); }
-  else if (a === "zonetoggle") { const z = b.dataset.z; openZones.has(z) ? openZones.delete(z) : openZones.add(z); }
+  else if (a === "zonetoggle") {
+    const z = b.dataset.z;
+    if (openZones.has(z)) { openZones.delete(z); }
+    else { openZones.clear(); openZones.add(z); zDetailFilter = "all"; }
+  }
+  else if (a === "zdfilter") { zDetailFilter = b.dataset.f || "all"; }
   else if (a === "typemode") { typeMode = b.dataset.m; }
   else if (a === "daydel") {
     const d = b.dataset.d, list = recs.filter(x => x.date === d), nab = list.filter(x => x.result === "ab").length;
@@ -2539,6 +2592,7 @@ V.addEventListener("click", async e => {
   else if (a === "dexp") { const k = b.dataset.k; expMenu = false; render(); setTimeout(() => doExport(k), 0); return; }
   else if (a === "gotoday") { document.querySelector(`[data-dayhdr="${b.dataset.d}"]`)?.scrollIntoView({behavior:"smooth", block:"start"}); return; }
   else if (a === "statnav") { const ks = statKeys(), i = ks.indexOf(statKey && statKey !== "ALL" ? statKey : ks[0]), j = i - (+b.dataset.dir); if (j >= 0 && j < ks.length) statKey = ks[j]; }
+  else if (a === "openmodal") { openTicketModal(b.dataset.id); return; }
   else if (a === "gotoissue") { view = "day"; openDays.add(b.dataset.d); openCards.add(b.dataset.id); animNext = true; setTimeout(() => document.querySelector(`article[data-id="${b.dataset.id}"]`)?.scrollIntoView({block:"center"}), 80); }
   else if (a === "ph") { lb = {list:arrOf(b.dataset.dz), i:+b.dataset.i}; showLb(); $("#lb").showModal(); return; }
   else if (a === "rawph") {
@@ -2939,6 +2993,129 @@ document.querySelectorAll(".th-dot").forEach(btn => {
   btn.addEventListener("click", () => applyGlassTheme(btn.dataset.theme));
 });
 applyGlassTheme(localStorage.getItem(THEME_KEY) || "indigo");
+
+
+function openTicketModal(id) {
+  const r = recs.find(x => x.id === id);
+  if (!r) return;
+  modalTicketId = id;
+  openCards.add(id);
+  renderTicketModal();
+  const dlg = $("#ticketModal");
+  if (dlg && !dlg.open) dlg.showModal();
+}
+function closeTicketModal() {
+  modalTicketId = null;
+  const dlg = $("#ticketModal");
+  if (dlg && dlg.open) dlg.close();
+  render();
+}
+function renderTicketModal() {
+  if (!modalTicketId) return;
+  const r = recs.find(x => x.id === modalTicketId);
+  if (!r) { closeTicketModal(); return; }
+  openCards.add(r.id);
+  const badge = $("#tmTicketNo");
+  if (badge) badge.textContent = r.ticket || "";
+  const body = $("#ticketModalBody");
+  if (body) body.innerHTML = card(r);
+}
+
+(function wireModalEvents() {
+  const M = $("#ticketModalBody");
+  const dlg = $("#ticketModal");
+  if (!M || !dlg) return;
+  dlg.addEventListener("close", () => { modalTicketId = null; render(); });
+  dlg.addEventListener("click", e => { if (e.target === dlg) closeTicketModal(); });
+  M.addEventListener("click", async e => {
+    const b = e.target.closest("[data-act]"); if (!b) return;
+    const a = b.dataset.act;
+    const r = b.dataset.id && recs.find(x => x.id === b.dataset.id);
+    if (a === "cardtoggle") { closeTicketModal(); return; }
+    else if (a === "gotoday") {
+      const d = b.dataset.d, id = r?.id;
+      closeTicketModal();
+      view = "day"; openDays.add(d); if (id) openCards.add(id); animNext = true; render();
+      setTimeout(() => document.querySelector(`article[data-id="${id}"]`)?.scrollIntoView({block:"center"}), 80);
+      return;
+    }
+    else if (a === "ph") { lb = {list:arrOf(b.dataset.dz), i:+b.dataset.i}; showLb(); $("#lb").showModal(); return; }
+    else if (a === "st") { setStatus(r, b.dataset.s); if (b.dataset.s === CLOSED) flashId = r.id; openCards.add(r.id); }
+    else if (a === "split") {
+      const t = parseSubs(r.detail);
+      if (t.length < 2) return toast("ไม่พบรายละเอียดที่เรียงเป็นข้อๆ — กด “+ เพิ่มข้อย่อย” เพื่อเพิ่มเอง");
+      r.subs = t.map(text => ({id:uid(), text, note:"", after:[], status:r.status, closedAt:r.status === CLOSED ? r.closedAt : null}));
+      toast(`แยกเป็น ${t.length} ข้อย่อยแล้ว`);
+    }
+    else if (a === "unsplit") {
+      if (!await ask("ยกเลิกการแยกข้อย่อย? ข้อความและบันทึกของแต่ละข้อจะถูกรวมกลับเป็นรายละเอียดเดียว")) return;
+      r.detail = r.subs.map((x, i) => `${i + 1}. ${x.text}`).join("\n");
+      const nn = r.subs.map((x, i) => x.note ? `ข้อ ${i + 1}: ${x.note}` : "").filter(Boolean);
+      if (nn.length) r.note = [r.note, ...nn].filter(Boolean).join("\n");
+      r.status = effStatus(r); r.closedAt = closedAtOf(r);
+      r.after = [...(r.after || []), ...r.subs.flatMap(x => x.after || [])];
+      r.subs.forEach(x => { editSubs.delete(x.id); drafts.delete(x.id); });
+      r.subs = [];
+    }
+    else if (a === "addsub") {
+      if (!r.subs.length && r.detail) r.subs.push({id:uid(), text:r.detail, note:"", after:[], status:r.status, closedAt:r.closedAt});
+      const n = {id:uid(), text:"", note:"", after:[], status:WAIT, closedAt:null, isNew:true};
+      r.subs.push(n); editSubs.add(n.id); drafts.set(n.id, {text:"", note:""});
+    }
+    else if (a === "editsub") { const x = r.subs.find(y => y.id === b.dataset.sid); editSubs.add(x.id); drafts.set(x.id, {text:x.text, note:x.note || ""}); }
+    else if (a === "subsave") {
+      const x = r.subs.find(y => y.id === b.dataset.sid), d = drafts.get(x.id);
+      if (d) { x.text = d.text.trim(); x.note = d.note.trim(); }
+      if (!x.text) return toast("กรุณาใส่ข้อความของข้อย่อยก่อนบันทึก");
+      delete x.isNew; editSubs.delete(x.id); drafts.delete(x.id); toast("บันทึกข้อย่อยแล้ว");
+    }
+    else if (a === "subcancel") { const x = r.subs.find(y => y.id === b.dataset.sid); if (x.isNew) r.subs = r.subs.filter(y => y !== x); editSubs.delete(x.id); drafts.delete(x.id); }
+    else if (a === "delph") { if (!await ask("ลบรูปนี้ออกจากรายการ?")) return; arrOf(b.dataset.dz).splice(+b.dataset.i, 1); }
+    else if (a === "addurl") { addUrls(b.dataset.dz, b.closest("[data-drop]").querySelector("[data-url]").value); renderTicketModal(); return; }
+    else if (a === "cam") { camDz = b.dataset.dz; if (matchMedia("(pointer:coarse)").matches || !navigator.mediaDevices?.getUserMedia) { b.parentElement.querySelector("input[capture]")?.click(); return; } $("#camD").showModal(); camStart(); return; }
+    else if (a === "delsub") { if (!await ask("ลบข้อย่อยนี้?")) return; r.subs = r.subs.filter(s => s.id !== b.dataset.sid); }
+    else if (a === "del") { if (!await ask(`ลบ ${r.ticket} ?`)) return; recs = recs.filter(x => x !== r); save(); closeTicketModal(); return; }
+    save(); renderTicketModal();
+  });
+  M.addEventListener("change", e => {
+    const t = e.target, f = t.dataset.f;
+    if (t.dataset.addfile) { addPhotos(t.dataset.addfile, t.files); t.value = ""; return; }
+    if (!f) return;
+    const r = recs.find(x => x.id === t.closest("article")?.dataset.id), s = r && t.dataset.sid && r.subs.find(x => x.id === t.dataset.sid);
+    if (!r) return;
+    if (f === "zone") { r.zone = t.value; dirtyIds.add(r.id); save(); return renderTicketModal(); }
+    if (f === "category" || f === "worker" || f === "due" || f === "dept") r[f] = t.value;
+    else if (f === "note") r.note = t.value;
+    else if (f === "substatus") { setStatus(s, t.value); if (t.value === CLOSED) flashId = r.id; openCards.add(r.id); save(); return renderTicketModal(); }
+    save();
+    if (f === "due" || f === "zone") renderTicketModal();
+  });
+  M.addEventListener("input", e => {
+    const t = e.target, f = t.dataset.f; if (!["detail","onsite","note","subtext","subnote"].includes(f)) return;
+    if (f === "subtext" || f === "subnote") { const d = drafts.get(t.dataset.sid); if (d) d[f === "subtext" ? "text" : "note"] = t.value; return; }
+    const r = recs.find(x => x.id === t.closest("article")?.dataset.id); if (!r) return;
+    r[f] = t.value; dirtyIds.add(r.id); saveSoon();
+  });
+  M.addEventListener("paste", e => {
+    const cd = e.clipboardData; if (!cd) return;
+    const fs = [...(cd.files || [])].filter(f => f.type.startsWith("image/"));
+    [...(cd.items || [])].forEach(it => { if (it.kind === "file" && it.type.startsWith("image/")) { const f = it.getAsFile(); if (f && !fs.some(x => x.size === f.size && x.type === f.type)) fs.push(f); } });
+    const z = e.target.closest?.("[data-drop]"), art = e.target.closest?.("article"), dz = z ? z.dataset.drop : art && `${art.dataset.id}||photos`; if (!dz) return;
+    if (fs.length) { e.preventDefault(); addPhotos(dz, fs); return; }
+    const tx = (cd.getData("text/plain") || "").trim(); if (z && !/^(INPUT|TEXTAREA)$/.test(e.target.tagName) && /^https?:\/\/\S+$/i.test(tx)) { e.preventDefault(); addUrls(dz, tx); }
+  });
+  M.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.dataset?.url) { e.preventDefault(); addUrls(e.target.closest("[data-drop]").dataset.drop, e.target.value); } });
+  ["dragenter","dragover"].forEach(ev => M.addEventListener(ev, e => { const z = e.target.closest?.("[data-drop]"); if (z) z.classList.add("dz-over"); }));
+  M.addEventListener("dragleave", e => { const z = e.target.closest?.("[data-drop]"); if (z && !z.contains(e.relatedTarget)) z.classList.remove("dz-over"); });
+  M.addEventListener("drop", e => {
+    const z = e.target.closest?.("[data-drop]"); if (!z) return;
+    z.classList.remove("dz-over");
+    const dt = e.dataTransfer, fs = [...(dt.files || [])].filter(f => f.type.startsWith("image/"));
+    if (fs.length) return addPhotos(z.dataset.drop, fs);
+    const u = (dt.getData("text/uri-list") || dt.getData("text/plain") || "").trim().split("\n")[0];
+    if (/^https?:\/\//i.test(u)) addUrls(z.dataset.drop, u); else toast("ไม่พบไฟล์รูปภาพที่ลากมา");
+  });
+})();
 
 startSync();
 render();
