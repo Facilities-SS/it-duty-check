@@ -774,7 +774,7 @@
     --glass-shadow-hover: 0 12px 38px 0 rgba(31, 38, 135, 0.16), inset 0 1px 0 0 rgba(255, 255, 255, 0.95);
   }
 
-  /* Theme 2: Midnight Frosted Glass (ตามรูปที่ 5 - กระจกฝ้าโทนดาร์กบลูโปร่งแสง) */
+  /* Theme 2: Midnight Frosted Glass */
   [data-theme="midnight"] {
     --ink: #f8fafc;
     --ink-soft: #e2e8f0;
@@ -813,7 +813,7 @@
     --glass-shadow-hover: 0 14px 44px 0 rgba(0, 0, 0, 0.6), inset 0 1px 0 0 rgba(255, 255, 255, 0.38);
   }
 
-  /* Theme 3: Ocean Breeze (ฟ้าคริสตัลสว่างสะอาด) */
+  /* Theme 3: Ocean Breeze */
   [data-theme="ocean"] {
     --ink: #0c4a6e;
     --ink-soft: #075985;
@@ -848,7 +848,7 @@
       linear-gradient(135deg, #e0f2fe 0%, #ecfeff 52%, #dbeafe 100%);
   }
 
-  /* Theme 4: Emerald Mint (เขียวมรกตซอฟต์กลาส) */
+  /* Theme 4: Emerald Mint */
   [data-theme="emerald"] {
     --ink: #064e3b;
     --ink-soft: #065f46;
@@ -883,7 +883,7 @@
       linear-gradient(135deg, #ecfdf5 0%, #f0fdfa 52%, #d1fae5 100%);
   }
 
-  /* Theme 5: Rose Quartz (ชมพูซอฟต์กลาส) */
+  /* Theme 5: Rose Quartz */
   [data-theme="rose"] {
     --ink: #4c0519;
     --ink-soft: #881337;
@@ -1036,10 +1036,7 @@
     color: #f8fafc;
   }
 
-  /* =========================================================
-     FIX 1 & 2: HIGH-CONTRAST BUTTONS, SEGMENTED CONTROLS & CHIPS
-     (กดแล้วตัวอักษรชัดเจน + สถานะมีสีแอคชั่นบ่งบอกชัดเจน)
-     ========================================================= */
+  /* HIGH-CONTRAST BUTTONS, SEGMENTED CONTROLS & CHIPS */
   .btn {
     background: var(--active-bg) !important;
     color: #ffffff !important;
@@ -1072,7 +1069,7 @@
     border-color: color-mix(in srgb, var(--wait) 45%, var(--line)) !important;
   }
 
-  /* Segmented Control (รายวัน / รายสัปดาห์ / รายเดือน / ทั้งปี และ ปุ่มสถานะ) */
+  /* Segmented Control */
   .seg {
     background: var(--field);
     padding: 3px;
@@ -1092,7 +1089,6 @@
     background: var(--btn-surface) !important;
     color: var(--ink) !important;
   }
-  /* Active state for period segmented buttons (รายวัน/รายสัปดาห์/รายเดือน/ปี) */
   .seg button[aria-pressed=true] {
     background: var(--active-bg) !important;
     color: #ffffff !important;
@@ -1100,7 +1096,7 @@
     border-color: rgba(255, 255, 255, 0.35) !important;
   }
 
-  /* Distinct High-Contrast Action Colors for Status Buttons (รอติดตาม / กำลังดำเนินการ / ปิดประเด็นแล้ว) */
+  /* Distinct High-Contrast Action Colors for Status Buttons */
   .seg button[data-s="รอติดตาม"] {
     color: var(--wait) !important;
   }
@@ -1126,7 +1122,7 @@
     box-shadow: 0 4px 12px rgba(5, 150, 105, 0.38) !important;
   }
 
-  /* Filter Chip Buttons (ทั้งหมด / ยังไม่ปิดประเด็น / ปิดประเด็นแล้ว) */
+  /* Filter Chip Buttons */
   .chipbtn {
     background: var(--btn-surface) !important;
     color: var(--ink) !important;
@@ -1150,9 +1146,7 @@
     color: #ffffff !important;
   }
 
-  /* =========================================================
-     FIX 3: EXPORT DASHBOARD DROPDOWN MENU (ไม่ทับซ้อน/ไม่ถูกการ์ดบัง)
-     ========================================================= */
+  /* EXPORT DASHBOARD DROPDOWN MENU */
   .dash-ctrl-card {
     position: relative;
     z-index: 45 !important;
@@ -2514,7 +2508,7 @@ function vStat() {
     <p class="text-xs mt-2" style="color:var(--muted)">ช่วงข้อมูล: <b>${key === "ALL" ? "ทุกช่วงเวลา" : esc(perLabel(key, per))}</b> · มาตรฐาน ${TOTAL_ZONES} โซน (${TOTAL_POINTS} จุดตรวจ · ตรวจแล้ว ${ptsCheckedCount} รายการใน 13 Zone · นอก Zone ${extraAll.length} รายการ)</p></section>
   <div class="dblk" id="dblk1"><div class="cap-only dhead">${headHtml}</div>
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
-      ${kpi("#1e3a5f", "TOTAL FINDINGS", abn.length, "รายการตรวจพบปัญหาทั้งหมด", `จากผลการตรวจรวม ${all.length} รายการ`)}
+      ${kpi("#1e3a5f", "TOTAL FINDINGS", abn.length, "รายการตรวจพบปัญหาทั้งหมด", "")}
       ${kpi("#15803d", "CLOSED", closed, "ปิดประเด็นแล้ว", `คิดเป็น ${pct(closed, abn.length)}% ของรายการปัญหา`)}
       ${kpi("#b45309", "IN PROGRESS / OPEN", openCount, "อยู่ระหว่างติดตามแก้ไข", `รอติดตาม ${wait} · กำลังดำเนินการ ${prog}`)}
       ${ring}
@@ -3081,17 +3075,19 @@ function renderTicketModal() {
     const t = e.target, f = t.dataset.f;
     if (t.dataset.addfile) { addPhotos(t.dataset.addfile, t.files); t.value = ""; return; }
     if (!f) return;
-    const r = recs.find(x => x.id === t.closest("article")?.dataset.id), s = r && t.dataset.sid && r.subs.find(x => x.id === t.dataset.sid);
+    const r = recs.find(x => x.id === t.closest("article")?.dataset.id);
     if (!r) return;
+    const s = t.dataset.sid && r.subs.find(x => x.id === t.dataset.sid);
     if (f === "zone") { r.zone = t.value; dirtyIds.add(r.id); save(); return renderTicketModal(); }
     if (f === "category" || f === "worker" || f === "due" || f === "dept") r[f] = t.value;
     else if (f === "note") r.note = t.value;
-    else if (f === "substatus") { setStatus(s, t.value); if (t.value === CLOSED) flashId = r.id; openCards.add(r.id); save(); return renderTicketModal(); }
+    else if (f === "substatus") { setStatus(s, t.value); if (t.value === CLOSED) flashId = r.id; save(); return renderTicketModal(); }
     save();
-    if (f === "due" || f === "zone") renderTicketModal();
+    if (f === "due") renderTicketModal();
   });
   M.addEventListener("input", e => {
-    const t = e.target, f = t.dataset.f; if (!["detail","onsite","note","subtext","subnote"].includes(f)) return;
+    const t = e.target, f = t.dataset.f;
+    if (!["detail","onsite","note","subtext","subnote"].includes(f)) return;
     if (f === "subtext" || f === "subnote") { const d = drafts.get(t.dataset.sid); if (d) d[f === "subtext" ? "text" : "note"] = t.value; return; }
     const r = recs.find(x => x.id === t.closest("article")?.dataset.id); if (!r) return;
     r[f] = t.value; dirtyIds.add(r.id); saveSoon();
@@ -3105,20 +3101,9 @@ function renderTicketModal() {
     const tx = (cd.getData("text/plain") || "").trim(); if (z && !/^(INPUT|TEXTAREA)$/.test(e.target.tagName) && /^https?:\/\/\S+$/i.test(tx)) { e.preventDefault(); addUrls(dz, tx); }
   });
   M.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.dataset?.url) { e.preventDefault(); addUrls(e.target.closest("[data-drop]").dataset.drop, e.target.value); } });
-  ["dragenter","dragover"].forEach(ev => M.addEventListener(ev, e => { const z = e.target.closest?.("[data-drop]"); if (z) z.classList.add("dz-over"); }));
-  M.addEventListener("dragleave", e => { const z = e.target.closest?.("[data-drop]"); if (z && !z.contains(e.relatedTarget)) z.classList.remove("dz-over"); });
-  M.addEventListener("drop", e => {
-    const z = e.target.closest?.("[data-drop]"); if (!z) return;
-    z.classList.remove("dz-over");
-    const dt = e.dataTransfer, fs = [...(dt.files || [])].filter(f => f.type.startsWith("image/"));
-    if (fs.length) return addPhotos(z.dataset.drop, fs);
-    const u = (dt.getData("text/uri-list") || dt.getData("text/plain") || "").trim().split("\n")[0];
-    if (/^https?:\/\//i.test(u)) addUrls(z.dataset.drop, u); else toast("ไม่พบไฟล์รูปภาพที่ลากมา");
-  });
 })();
 
-startSync();
-render();
+render(); startSync();
 </script>
 </body>
 </html>
