@@ -654,7 +654,7 @@
     position: fixed;
     right: max(.9rem, env(safe-area-inset-right));
     bottom: max(.9rem, env(safe-area-inset-bottom));
-    z-index: 45;
+    z-index: 90;
     display: flex;
     flex-direction: column;
     align-items: flex-end;
@@ -664,16 +664,29 @@
     background: var(--card);
     color: var(--ink);
     border: 1px solid var(--line);
-    border-radius: 4px;
-    padding: .5rem .9rem;
-    font-size: .83rem;
+    border-radius: 12px;
+    padding: .5rem .95rem;
+    font-size: .84rem;
     font-weight: 600;
-    box-shadow: 0 4px 12px rgba(15, 23, 42, .14);
-    min-height: 2.5rem;
+    box-shadow: 0 6px 20px rgba(15, 23, 42, .18);
+    min-height: 2.55rem;
+    cursor: pointer;
   }
   .fab:hover { background: var(--field); }
-  .fab[hidden] { display: none; }
-  .fab-wrap .menu { top: auto; bottom: calc(100% + 6px); max-height: 50vh; overflow: auto; position: absolute; }
+  .fab[hidden] { display: none !important; }
+  .fab-wrap .menu, #jumpMenu {
+    position: absolute !important;
+    right: 0 !important;
+    top: auto !important;
+    bottom: calc(100% + 8px) !important;
+    max-height: min(55vh, 380px) !important;
+    min-width: 15rem !important;
+    overflow-y: auto !important;
+    z-index: 999 !important;
+  }
+  .fab-wrap .menu[hidden], #jumpMenu[hidden] {
+    display: none !important;
+  }
   #topBtn { background: var(--brand); color: #ffffff; border-color: var(--brand); }
 
   /* Dashboard Capture Mode (PNG / PDF) */
@@ -1263,7 +1276,8 @@
     </div>
     <div class="flex flex-col sm:items-end gap-1.5 text-xs">
       <div class="flex flex-wrap items-center gap-2">
-        <span class="opacity-90 hidden md:inline">โครงสร้างมาตรฐาน 13 Zone (49 จุดตรวจ)</span>
+        <span id="liveClock" class="sync-pill font-semibold" title="วันที่และเวลาปัจจุบัน"></span>
+        <span class="opacity-90 hidden lg:inline">มาตรฐาน 13 Zone (49 จุดตรวจ)</span>
         <span id="syncBadge" class="sync-pill">กำลังเชื่อมต่อฐานข้อมูล…</span>
       </div>
       <div class="theme-bar flex items-center gap-1.5" role="group" aria-label="เลือกโทนสี Glassmorphism">
@@ -1492,7 +1506,7 @@ async function saveBin(name, data, type) {
   try { await dl.save({filename:name, data}); toast("บันทึกไฟล์แล้ว"); } catch (e) { if (e?.code !== "declined") toast("บันทึกไฟล์ไม่สำเร็จ: " + (e?.message || e?.code)); }
 }
 const saveWb = (wb, name) => saveBin(name, XLSX.write(wb, {bookType:"xlsx", type:"array"}), "application/octet-stream");
-let _st = 0; const saveSoon = () => { clearTimeout(_st); _st = setTimeout(() => { _st = 0; save(); }, 300); };
+let _st = 0; const saveSoon = () => { clearTimeout(_st); _st = setTimeout(() => { _st = 0; save(); }, 800); };
 const flush = () => { if (_st) { clearTimeout(_st); _st = 0; save(); } };
 addEventListener("pagehide", flush); document.addEventListener("visibilitychange", () => { if (document.hidden) flush(); });
 ["dragover","drop"].forEach(ev => addEventListener(ev, e => e.preventDefault()));
@@ -1748,14 +1762,15 @@ function save() {
     base.set(r.id, {doc:full, sig:sg});
   }
   [...base.keys()].filter(id => !ids.has(id)).forEach(id => { ops.push({id, del:true}); base.delete(id); });
-  dirtyIds.clear();
-  if (ops.length) commitOps(ops);
+  const savedIds = ops.map(o => o.id);
+  if (ops.length) commitOps(ops).finally(() => savedIds.forEach(id => dirtyIds.delete(id)));
+  else dirtyIds.clear();
   saveSettings();
   return true;
 }
-const typing = () => { const a = document.activeElement; return !!a && !!document.getElementById("view")?.contains(a) && (a.tagName === "TEXTAREA" || (a.tagName === "INPUT" && a.type !== "checkbox")); };
+const typing = () => { const a = document.activeElement; return !!a && !!(document.getElementById("view")?.contains(a) || document.getElementById("ticketModal")?.contains(a)) && (a.tagName === "TEXTAREA" || (a.tagName === "INPUT" && a.type !== "checkbox")); };
 const rerender = () => { if (typing()) pendingRender = true; else render(); };
-document.addEventListener("focusout", () => setTimeout(() => { if (pendingRender && !typing()) { pendingRender = false; render(); } }, 80));
+document.addEventListener("focusout", () => { flush(); setTimeout(() => { if (pendingRender && !typing()) { pendingRender = false; render(); } }, 120); });
 function startSync() {
   if (!fdb) { setSync("local"); synced = true; return; }
   setSync("load");
@@ -2112,6 +2127,12 @@ const statusPill = s => `<span class="pill" style="background:${SC[s]}">${s}</sp
 const opt = (arr, cur, blank) => (blank !== undefined ? `<option value="">${blank}</option>` : "") + [...new Set([...arr, ...(cur ? [cur] : [])])].map(a => `<option ${a === cur ? "selected" : ""}>${esc(a)}</option>`).join("");
 
 function render() {
+  const act = document.activeElement;
+  const actTag = act?.tagName;
+  const actField = act?.dataset?.f;
+  const actId = act?.closest?.("article")?.dataset?.id;
+  const actSid = act?.dataset?.sid;
+  const actSel = (actTag === "TEXTAREA" || (actTag === "INPUT" && act.type !== "checkbox")) ? [act.selectionStart, act.selectionEnd] : null;
   document.querySelectorAll(".tab").forEach(b => b.setAttribute("aria-selected", b.dataset.v === view));
   const vw = $("#view");
   vw.classList.toggle("anim", animNext); animNext = false;
@@ -2122,6 +2143,12 @@ function render() {
     vw.innerHTML = `<div class="card p-4" style="color:var(--bad)"><b>แสดงผลหน้านี้ไม่สำเร็จ:</b> ${esc(err && err.message ? err.message : err)}</div>`;
   }
   if (modalTicketId && $("#ticketModal")?.open) renderTicketModal();
+  if (actSel && actField && actId) {
+    const scope = (modalTicketId && $("#ticketModal")?.open) ? $("#ticketModal") : vw;
+    const selQ = actSid ? `article[data-id="${actId}"] [data-f="${actField}"][data-sid="${actSid}"]` : `article[data-id="${actId}"] [data-f="${actField}"]`;
+    const restored = scope?.querySelector(selQ);
+    if (restored) { restored.focus(); try { restored.setSelectionRange(actSel[0], actSel[1]); } catch {} }
+  }
   if (flashId) setTimeout(() => { flashId = null; }, 1200);
   fabUpdate();
 }
@@ -3004,12 +3031,20 @@ document.addEventListener("click", e => { if (expMenu && !e.target.closest(".men
 function fabUpdate() { const y = scrollY, jb = $("#jumpBtn"); $("#topBtn").hidden = y < 300; jb.hidden = view !== "day" || y < 300 || !recs.length; if (jb.hidden) $("#jumpMenu").hidden = true; }
 addEventListener("scroll", fabUpdate, {passive:true});
 $("#topBtn").onclick = () => scrollTo({top:0, behavior:"smooth"});
-$("#jumpBtn").onclick = () => {
+$("#jumpBtn").onclick = e => {
+  e.stopPropagation();
   const m = $("#jumpMenu"); if (!m.hidden) { m.hidden = true; return; }
-  const g = {}; recs.forEach(r => g[r.date] = (g[r.date] || 0) + 1);
-  m.innerHTML = Object.keys(g).sort().reverse().map(d => `<button role="menuitem" data-d="${d}">${fmtD(d)} <span class="text-xs" style="color:var(--muted)">(${g[d]} จุด)</span></button>`).join("");
+  const g = {}; recs.forEach(r => { if (r.date) g[r.date] = (g[r.date] || 0) + 1; });
+  const ds = Object.keys(g).sort().reverse();
+  m.innerHTML = ds.length
+    ? ds.map(d => `<button type="button" role="menuitem" data-d="${d}" class="justify-between"><span>${fmtD(d)}</span><span class="text-xs ml-3" style="color:var(--muted)">(${g[d]} จุด)</span></button>`).join("")
+    : `<div class="px-3 py-2 text-xs" style="color:var(--muted)">ไม่พบวันที่ตรวจ</div>`;
   m.hidden = false;
 };
+document.addEventListener("click", e => {
+  const jm = $("#jumpMenu");
+  if (jm && !jm.hidden && !e.target.closest("#jumpMenu, #jumpBtn")) jm.hidden = true;
+});
 $("#jumpMenu").onclick = e => {
   const b = e.target.closest("[data-d]"); if (!b) return;
   $("#jumpMenu").hidden = true;
@@ -3290,6 +3325,19 @@ function renderTicketModal() {
     const u = (dt.getData("text/uri-list") || dt.getData("text/plain") || "").trim().split("\n")[0];
     if (/^https?:\/\//i.test(u)) addUrls(z.dataset.drop, u); else toast("ไม่พบไฟล์รูปภาพที่ลากมา");
   });
+})();
+
+(function startLiveClock() {
+  const el = document.getElementById("liveClock");
+  if (!el) return;
+  const tick = () => {
+    const now = new Date();
+    const dStr = now.toLocaleDateString("th-TH", {weekday:"short", day:"numeric", month:"short", year:"numeric"});
+    const tStr = now.toLocaleTimeString("th-TH", {hour:"2-digit", minute:"2-digit", second:"2-digit"});
+    el.textContent = `📅 ${dStr} · 🕒 ${tStr} น.`;
+  };
+  tick();
+  setInterval(tick, 1000);
 })();
 
 startSync();
