@@ -774,7 +774,7 @@
     --glass-shadow-hover: 0 12px 38px 0 rgba(31, 38, 135, 0.16), inset 0 1px 0 0 rgba(255, 255, 255, 0.95);
   }
 
-  /* Theme 2: Midnight Frosted Glass */
+  /* Theme 2: Midnight Frosted Glass (ตามรูปที่ 5 - กระจกฝ้าโทนดาร์กบลูโปร่งแสง) */
   [data-theme="midnight"] {
     --ink: #f8fafc;
     --ink-soft: #e2e8f0;
@@ -813,7 +813,7 @@
     --glass-shadow-hover: 0 14px 44px 0 rgba(0, 0, 0, 0.6), inset 0 1px 0 0 rgba(255, 255, 255, 0.38);
   }
 
-  /* Theme 3: Ocean Breeze */
+  /* Theme 3: Ocean Breeze (ฟ้าคริสตัลสว่างสะอาด) */
   [data-theme="ocean"] {
     --ink: #0c4a6e;
     --ink-soft: #075985;
@@ -848,7 +848,7 @@
       linear-gradient(135deg, #e0f2fe 0%, #ecfeff 52%, #dbeafe 100%);
   }
 
-  /* Theme 4: Emerald Mint */
+  /* Theme 4: Emerald Mint (เขียวมรกตซอฟต์กลาส) */
   [data-theme="emerald"] {
     --ink: #064e3b;
     --ink-soft: #065f46;
@@ -883,7 +883,7 @@
       linear-gradient(135deg, #ecfdf5 0%, #f0fdfa 52%, #d1fae5 100%);
   }
 
-  /* Theme 5: Rose Quartz */
+  /* Theme 5: Rose Quartz (ชมพูซอฟต์กลาส) */
   [data-theme="rose"] {
     --ink: #4c0519;
     --ink-soft: #881337;
@@ -1036,7 +1036,10 @@
     color: #f8fafc;
   }
 
-  /* HIGH-CONTRAST BUTTONS, SEGMENTED CONTROLS & CHIPS */
+  /* =========================================================
+     FIX 1 & 2: HIGH-CONTRAST BUTTONS, SEGMENTED CONTROLS & CHIPS
+     (กดแล้วตัวอักษรชัดเจน + สถานะมีสีแอคชั่นบ่งบอกชัดเจน)
+     ========================================================= */
   .btn {
     background: var(--active-bg) !important;
     color: #ffffff !important;
@@ -1069,7 +1072,7 @@
     border-color: color-mix(in srgb, var(--wait) 45%, var(--line)) !important;
   }
 
-  /* Segmented Control */
+  /* Segmented Control (รายวัน / รายสัปดาห์ / รายเดือน / ทั้งปี และ ปุ่มสถานะ) */
   .seg {
     background: var(--field);
     padding: 3px;
@@ -1089,6 +1092,7 @@
     background: var(--btn-surface) !important;
     color: var(--ink) !important;
   }
+  /* Active state for period segmented buttons (รายวัน/รายสัปดาห์/รายเดือน/ปี) */
   .seg button[aria-pressed=true] {
     background: var(--active-bg) !important;
     color: #ffffff !important;
@@ -1096,7 +1100,7 @@
     border-color: rgba(255, 255, 255, 0.35) !important;
   }
 
-  /* Distinct High-Contrast Action Colors for Status Buttons */
+  /* Distinct High-Contrast Action Colors for Status Buttons (รอติดตาม / กำลังดำเนินการ / ปิดประเด็นแล้ว) */
   .seg button[data-s="รอติดตาม"] {
     color: var(--wait) !important;
   }
@@ -1122,7 +1126,7 @@
     box-shadow: 0 4px 12px rgba(5, 150, 105, 0.38) !important;
   }
 
-  /* Filter Chip Buttons */
+  /* Filter Chip Buttons (ทั้งหมด / ยังไม่ปิดประเด็น / ปิดประเด็นแล้ว) */
   .chipbtn {
     background: var(--btn-surface) !important;
     color: var(--ink) !important;
@@ -1146,7 +1150,9 @@
     color: #ffffff !important;
   }
 
-  /* EXPORT DASHBOARD DROPDOWN MENU */
+  /* =========================================================
+     FIX 3: EXPORT DASHBOARD DROPDOWN MENU (ไม่ทับซ้อน/ไม่ถูกการ์ดบัง)
+     ========================================================= */
   .dash-ctrl-card {
     position: relative;
     z-index: 45 !important;
@@ -2091,7 +2097,12 @@ let modalTicketId = null;
 let view = "day", per = "month", q = "", fst = "", fz = "", fa = "", fc = "", showOk = true, ptq = "";
 const editSubs = new Set();
 const byOpen = (a, b) => (effStatus(a) === CLOSED) - (effStatus(b) === CLOSED) || (a.ticket || "").localeCompare(b.ticket || "");
-const openDays = new Set(), openPts = new Set(), openZones = new Set(), drafts = new Map(), openCards = new Set();
+const openDays = new Set(), openMonths = new Set(), activeMonthDate = new Map(), openPts = new Set(), openZones = new Set(), drafts = new Map(), openCards = new Set();
+let didInitMonth = false;
+let selectedYear = "ALL";
+const fmtMonthTH = ym => ym && ym !== "unknown" ? new Date(ym + "-01T00:00").toLocaleDateString("th-TH", {month:"long", year:"numeric"}) : "ไม่ระบุเดือน";
+const fmtMonthShortTH = ym => ym && ym !== "unknown" ? new Date(ym + "-01T00:00").toLocaleDateString("th-TH", {month:"long"}) : "ไม่ระบุเดือน";
+const fmtYearBE = y => /^\d{4}$/.test(y) ? "ปี " + (Number(y) + 543) : y;
 let editDate = null, flashId = null, animNext = false;
 recs.forEach(r => (r.subs || []).forEach(x => { if (x.isNew) { editSubs.add(x.id); drafts.set(x.id, {text:x.text, note:x.note || ""}); } }));
 addEventListener("beforeunload", e => { if ([...drafts].some(([id, d]) => { const x = recs.flatMap(r => r.subs).find(y => y.id === id); return !x || d.text !== x.text || d.note !== (x.note || ""); })) { e.preventDefault(); e.returnValue = ""; } });
@@ -2122,40 +2133,186 @@ function vDay() {
   const normPt = s => String(s || "").replace(/\s+/g, " ").replace(/\s*\/\s*/g, "/").trim().toLowerCase();
   const zm = r => (!fz || canonZone(r.zone, r.area, r.entryType) === fz) && (!fa || normPt(r.area) === normPt(fa));
   const dates = Object.keys(byDate).sort().reverse();
-  const html = dates.map(d => {
-    const all = byDate[d];
+
+  const yearsList = [...new Set(dates.map(d => (d || "").slice(0, 4)).filter(y => /^\d{4}$/.test(y)))].sort().reverse();
+  if (selectedYear !== "ALL" && !yearsList.includes(selectedYear)) {
+    selectedYear = yearsList[0] || "ALL";
+  }
+
+  const byMonth = {};
+  dates.forEach(d => {
+    const yr = (d || "").slice(0, 4);
+    if (selectedYear !== "ALL" && yr !== selectedYear) return;
+    const ym = (d || "").slice(0, 7) || "unknown";
+    (byMonth[ym] ||= []).push(d);
+  });
+  const months = Object.keys(byMonth).sort().reverse();
+
+  if (months.length && !didInitMonth && !filtering) {
+    openMonths.add(months[0]);
+    didInitMonth = true;
+  }
+
+  const renderDatePanel = d => {
+    const all = byDate[d] || [];
     const mainRows = all.filter(r => isMasterZone(canonZone(r.zone, r.area, r.entryType)));
     const extraRows = all.filter(r => !isMasterZone(canonZone(r.zone, r.area, r.entryType)));
     const abn = all.filter(r => r.result === "ab");
     const open = abn.filter(r => effStatus(r) !== CLOSED).length;
-    const isOpen = openDays.has(d);
-    let body = "";
-    if (isOpen || filtering) {
-      const ab = abn.filter(r => (!fst || effStatus(r) === fst) && zm(r) && (!fc || r.category === fc) && (!nq || norm([r.ticket, r.detail, r.area, r.zone, r.entryType, r.inspector, r.type, r.note, r.stamp, r.subs.map(s => s.text + " " + (s.note || "")).join()].join()).includes(nq))).sort(byOpen);
-      const ok = !fst && !fc && showOk ? all.filter(r => r.result === "ok" && zm(r) && (!nq || norm(ptKey(r) + r.inspector + r.stamp).includes(nq))) : [];
-      if (!ab.length && !ok.length) return "";
-      body = `<div class="p-4 space-y-4" style="border-top:1px solid var(--line);background:var(--paper)">
-        <div class="grid lg:grid-cols-2 gap-3.5">${ab.filter(r => effStatus(r) !== CLOSED).map(card).join("")}</div>
-        ${ab.some(r => effStatus(r) === CLOSED) ? `<div class="space-y-2 pt-2"><p class="text-xs font-bold uppercase tracking-wide" style="color:var(--muted)">รายการที่ปิดประเด็นแล้ว (${ab.filter(r => effStatus(r) === CLOSED).length}) — คลิกแถวเพื่อดูรายละเอียด</p>${ab.filter(r => effStatus(r) === CLOSED).map(card).join("")}</div>` : ""}
-        ${ok.length ? `<div class="card p-3"><h3 class="text-xs font-bold uppercase tracking-wide mb-2" style="color:var(--done)">จุดตรวจที่ปกติ / ไม่พบสิ่งผิดปกติ (${ok.length} จุด)</h3>${ok.map(r => `<div class="flex flex-wrap justify-between gap-2 text-sm py-1.5" style="border-bottom:1px solid var(--line-soft)"><span>✓ <b>${esc(canonZone(r.zone, r.area, r.entryType))}</b> · ${esc(r.area || "-")} <span class="text-xs" style="color:var(--muted)">— ${esc(r.detail && r.detail !== "-" ? r.detail : "ปกติ")}</span></span><span class="text-xs" style="color:var(--muted)">ผู้ตรวจ: ${esc(r.inspector)}${r.stamp ? " · " + esc(r.stamp) : ""}</span></div>`).join("")}</div>` : ""}
+
+    const ab = abn.filter(r => (!fst || effStatus(r) === fst) && zm(r) && (!fc || r.category === fc) && (!nq || norm([r.ticket, r.detail, r.area, r.zone, r.entryType, r.inspector, r.type, r.note, r.stamp, r.subs.map(s => s.text + " " + (s.note || "")).join()].join()).includes(nq))).sort(byOpen);
+    const ok = !fst && !fc && showOk ? all.filter(r => r.result === "ok" && zm(r) && (!nq || norm(ptKey(r) + r.inspector + r.stamp).includes(nq))) : [];
+    if (filtering && !ab.length && !ok.length) return "";
+
+    const dayBar = editDate === d
+      ? `<div class="px-3.5 py-2.5 flex flex-wrap items-center gap-2 rounded-xl" style="background:var(--field);border:1px solid var(--line)">
+          <input type="date" id="dateIn" class="inp" style="width:auto" value="${d}" aria-label="วันที่ใหม่">
+          <button class="btn text-xs" data-act="datesave" data-d="${d}">บันทึกวันที่</button>
+          <button class="btn2 text-xs" data-act="datecancel">ยกเลิก</button>
+        </div>`
+      : `<div class="px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl" style="background:var(--field);border:1px solid var(--line)" data-dayhdr="${d}">
+          <div class="flex flex-wrap items-center gap-2">
+            <button class="text-sm sm:text-base font-bold hover:underline" style="color:var(--ink)" data-act="dateedit" data-d="${d}" title="คลิกเพื่อแก้ไขวันที่ของชุดข้อมูลนี้">${fmtD(d)} <span class="text-xs font-normal" style="color:var(--muted)">✎</span></button>
+            <button class="btn2 btn-del text-xs" style="min-height:1.85rem;padding:.12rem .55rem" data-act="daydel" data-d="${d}">ลบชุดข้อมูล</button>
+          </div>
+          <span class="text-xs sm:text-sm" style="color:var(--ink-soft)">ตรวจ <b>${mainRows.length}/${TOTAL_POINTS}</b> จุด${extraRows.length ? ` (+นอก ${extraRows.length})` : ""} · ปัญหา <b style="color:${abn.length ? "var(--bad)" : "var(--done)"}">${abn.length}</b>${open ? ` · <b style="color:var(--wait)">ค้าง ${open}</b>` : abn.length ? ` · <b style="color:var(--done)">ปิดครบ</b>` : ""}</span>
+        </div>`;
+
+    const cardsBody = (!ab.length && !ok.length)
+      ? `<div class="p-4 text-center text-xs rounded-xl" style="background:var(--field);color:var(--muted)">ไม่มีรายการที่แสดงผล (ลองติ๊ก “แสดงรายการจุดตรวจที่ปกติ” ด้านบน)</div>`
+      : `<div class="space-y-3.5">
+          ${ab.some(r => effStatus(r) !== CLOSED) ? `<div class="grid lg:grid-cols-2 gap-3.5">${ab.filter(r => effStatus(r) !== CLOSED).map(card).join("")}</div>` : ""}
+          ${ab.some(r => effStatus(r) === CLOSED) ? `<div class="space-y-2 pt-1"><p class="text-xs font-bold uppercase tracking-wide" style="color:var(--muted)">รายการที่ปิดประเด็นแล้ว (${ab.filter(r => effStatus(r) === CLOSED).length}) — คลิกแถวเพื่อดูรายละเอียด</p>${ab.filter(r => effStatus(r) === CLOSED).map(card).join("")}</div>` : ""}
+          ${ok.length ? `<div class="card p-3"><h3 class="text-xs font-bold uppercase tracking-wide mb-2" style="color:var(--done)">จุดตรวจที่ปกติ / ไม่พบสิ่งผิดปกติ (${ok.length} จุด)</h3>${ok.map(r => `<div class="flex flex-wrap justify-between gap-2 text-sm py-1.5" style="border-bottom:1px solid var(--line-soft)"><span>✓ <b>${esc(canonZone(r.zone, r.area, r.entryType))}</b> · ${esc(r.area || "-")} <span class="text-xs" style="color:var(--muted)">— ${esc(r.detail && r.detail !== "-" ? r.detail : "ปกติ")}</span></span><span class="text-xs" style="color:var(--muted)">ผู้ตรวจ: ${esc(r.inspector)}${r.stamp ? " · " + esc(r.stamp) : ""}</span></div>`).join("")}</div>` : ""}
+        </div>`;
+
+    return `<div class="space-y-3">${dayBar}${cardsBody}</div>`;
+  };
+
+  const renderMonthCard = ym => {
+    const mDates = byMonth[ym];
+    const mAll = mDates.flatMap(d => byDate[d]);
+    const mAbn = mAll.filter(r => r.result === "ab");
+    const mOpen = mAbn.filter(r => effStatus(r) !== CLOSED).length;
+
+    const visibleDates = filtering
+      ? mDates.filter(d => {
+          const all = byDate[d];
+          const ab = all.filter(r => r.result === "ab" && (!fst || effStatus(r) === fst) && zm(r) && (!fc || r.category === fc) && (!nq || norm([r.ticket, r.detail, r.area, r.zone, r.entryType, r.inspector, r.type, r.note, r.stamp, r.subs.map(s => s.text + " " + (s.note || "")).join()].join()).includes(nq)));
+          const ok = !fst && !fc && showOk ? all.filter(r => r.result === "ok" && zm(r) && (!nq || norm(ptKey(r) + r.inspector + r.stamp).includes(nq))) : [];
+          return ab.length > 0 || ok.length > 0;
+        })
+      : mDates;
+
+    if (filtering && !visibleDates.length) return "";
+
+    const isMOpen = openMonths.has(ym);
+    let selDate = activeMonthDate.get(ym);
+    if (selDate !== "ALL" && !visibleDates.includes(selDate)) {
+      selDate = visibleDates[0];
+      activeMonthDate.set(ym, selDate);
+    }
+
+    let monthBody = "";
+    if (isMOpen) {
+      const tabsHtml = visibleDates.map(d => {
+        const dAll = byDate[d];
+        const dAbn = dAll.filter(r => r.result === "ab");
+        const dOpen = dAbn.filter(r => effStatus(r) !== CLOSED).length;
+        const isActive = selDate === d;
+        const shortD = new Date(d + "T00:00").toLocaleDateString("th-TH", {day:"numeric", month:"short", year:"2-digit"});
+        const badge = dOpen
+          ? `<span class="px-1.5 py-0.2 rounded text-[11px] font-bold" style="${isActive ? "background:rgba(255,255,255,.22);color:#fff" : "background:color-mix(in srgb,var(--wait) 15%,transparent);color:var(--wait)"}">ค้าง ${dOpen}</span>`
+          : dAbn.length
+            ? `<span class="px-1.5 py-0.2 rounded text-[11px] font-bold" style="${isActive ? "background:rgba(255,255,255,.22);color:#fff" : "background:color-mix(in srgb,var(--done) 15%,transparent);color:var(--done)"}">ปัญหา ${dAbn.length}</span>`
+            : `<span class="text-[11px] opacity-80">ปกติ</span>`;
+        return `<button type="button" class="chipbtn flex items-center gap-1.5 text-xs py-1.5 px-3 shrink-0" data-act="selmdate" data-ym="${ym}" data-d="${d}" aria-pressed="${isActive}">
+          <span>${shortD}</span>${badge}
+        </button>`;
+      }).join("");
+
+      const allTabBtn = visibleDates.length > 1
+        ? `<button type="button" class="chipbtn text-xs py-1.5 px-2.5 shrink-0" data-act="selmdate" data-ym="${ym}" data-d="ALL" aria-pressed="${selDate === "ALL"}">แสดงทุกวัน (${visibleDates.length})</button>`
+        : "";
+
+      const panelsHtml = selDate === "ALL"
+        ? visibleDates.map(renderDatePanel).filter(Boolean).join(`<hr class="my-4" style="border-color:var(--line)">`)
+        : renderDatePanel(selDate);
+
+      monthBody = `<div class="p-3.5 sm:p-4 space-y-3.5" style="border-top:1px solid var(--line);background:var(--paper)">
+        <div class="flex items-center gap-1.5 overflow-x-auto pb-1" role="tablist" aria-label="เลือกวันที่ตรวจในเดือน${esc(fmtMonthTH(ym))}">
+          ${tabsHtml}${allTabBtn}
+        </div>
+        ${panelsHtml}
       </div>`;
     }
-    const hdr = editDate === d
-      ? `<div class="p-3.5 flex flex-wrap items-center gap-2"><input type="date" id="dateIn" class="inp" style="width:auto" value="${d}" aria-label="วันที่ใหม่"><button class="btn" data-act="datesave" data-d="${d}">บันทึกวันที่</button><button class="btn2" data-act="datecancel">ยกเลิก</button></div>`
-      : `<div class="p-3.5 flex flex-wrap items-center justify-between gap-2" style="background:var(--card)">
-          <div class="flex items-center gap-2">
-            <button class="px-1.5 py-0.5 rounded border text-xs" style="border-color:var(--line);color:var(--ink-soft)" data-act="day" data-d="${d}" aria-expanded="${isOpen || filtering}" aria-label="ย่อ/ขยาย">${isOpen || filtering ? "▾" : "▸"}</button>
-            <button class="text-base font-bold hover:underline" style="color:var(--ink)" data-act="dateedit" data-d="${d}" title="คลิกเพื่อแก้ไขวันที่ของกลุ่มนี้">${fmtD(d)} <span class="text-xs font-normal" style="color:var(--muted)">✎</span></button>
-            <button class="btn2 btn-del text-xs" style="min-height:1.9rem;padding:.15rem .55rem" data-act="daydel" data-d="${d}" title="ลบข้อมูลวันที่นี้" aria-label="ลบข้อมูลวันที่นี้">ลบชุดข้อมูล</button>
-          </div>
-          <button class="text-left" data-act="day" data-d="${d}">
-            <span class="text-xs sm:text-sm" style="color:var(--ink-soft)">ตรวจ <b>${mainRows.length}/${TOTAL_POINTS}</b> จุด${extraRows.length ? ` (+นอก ${extraRows.length})` : ""} · ปัญหา <b style="color:${abn.length ? "var(--bad)" : "var(--done)"}">${abn.length}</b>${open ? ` · <b style="color:var(--wait)">ค้าง ${open}</b>` : abn.length ? ` · <b style="color:var(--done)">ปิดครบ</b>` : ""}</span>
-          </button>
-        </div>`;
-    return `<section class="card overflow-hidden" data-dayhdr="${d}">${hdr}${body}</section>`;
-  }).join("");
 
-  const allZoneVals = ZONE_MASTER.map(z => z.id);
+    const yrTag = /^\d{4}$/.test(ym.slice(0, 4)) ? "พ.ศ. " + (Number(ym.slice(0, 4)) + 543) : "";
+    const statusBadge = mOpen
+      ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold" style="background:color-mix(in srgb,var(--wait) 15%,transparent);color:var(--wait)">ค้าง ${mOpen}</span>`
+      : mAbn.length
+        ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold" style="background:color-mix(in srgb,var(--done) 15%,transparent);color:var(--done)">ปิดครบ</span>`
+        : `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold" style="background:color-mix(in srgb,var(--done) 12%,transparent);color:var(--done)">ปกติ</span>`;
+
+    return `<section class="card overflow-hidden transition-all ${isMOpen ? "col-span-full" : ""}" data-monthhdr="${ym}" style="${isMOpen ? "border:1.5px solid var(--brand)" : ""}">
+      <button type="button" class="w-full p-3.5 text-left transition-colors flex flex-col justify-between gap-2.5" style="background:var(--card)" data-act="monthtoggle" data-ym="${ym}" aria-expanded="${isMOpen}">
+        <div class="w-full flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="w-6 h-6 rounded-lg inline-grid place-items-center text-xs font-bold shrink-0" style="background:${isMOpen ? "var(--brand)" : "var(--brand-soft)"};color:${isMOpen ? "#fff" : "var(--brand)"}">${isMOpen ? "▾" : "▸"}</span>
+            <div class="min-w-0">
+              <div class="text-sm sm:text-base font-bold truncate" style="color:var(--ink)">${esc(fmtMonthShortTH(ym))} <span class="text-xs font-normal" style="color:var(--muted)">${esc(yrTag)}</span></div>
+            </div>
+          </div>
+          ${statusBadge}
+        </div>
+        <div class="w-full flex items-center justify-between gap-2 pt-2 text-xs" style="border-top:1px solid var(--line-soft);color:var(--ink-soft)">
+          <span class="px-2 py-0.5 rounded-md font-semibold" style="background:var(--brand-soft);color:var(--brand)">${visibleDates.length} วันตรวจ</span>
+          <span>ปัญหา <b style="color:${mAbn.length ? "var(--bad)" : "var(--done)"}">${mAbn.length}</b> รายการ</span>
+        </div>
+      </button>
+      ${monthBody}
+    </section>`;
+  };
+
+  const monthsByYear = {};
+  months.forEach(ym => {
+    const yr = ym.slice(0, 4);
+    (monthsByYear[yr] ||= []).push(ym);
+  });
+  const sortedYearKeys = Object.keys(monthsByYear).sort().reverse();
+
+  const yearSectionsHtml = sortedYearKeys.map(yr => {
+    const yCards = monthsByYear[yr].map(renderMonthCard).filter(Boolean).join("");
+    if (!yCards) return "";
+    const yAllDates = monthsByYear[yr].flatMap(ym => byMonth[ym]);
+    const yAllRecs = yAllDates.flatMap(d => byDate[d]);
+    const yAbn = yAllRecs.filter(r => r.result === "ab");
+    const yOpen = yAbn.filter(r => effStatus(r) !== CLOSED).length;
+    return `<div class="space-y-2.5">
+      <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+        <div class="flex items-center gap-2">
+          <span class="text-sm sm:text-base font-bold" style="color:var(--brand)">ประจำ${esc(fmtYearBE(yr))}</span>
+          <span class="text-xs px-2 py-0.5 rounded-full font-semibold" style="background:var(--btn-surface);border:1px solid var(--line);color:var(--ink-soft)">${monthsByYear[yr].length} เดือน · ${yAllDates.length} วันตรวจ</span>
+        </div>
+        <div class="text-xs" style="color:var(--ink-soft)">
+          ปัญหารวมทั้งปี <b style="color:${yAbn.length ? "var(--bad)" : "var(--done)"}">${yAbn.length}</b> รายการ${yOpen ? ` · <b style="color:var(--wait)">ค้าง ${yOpen}</b>` : yAbn.length ? ` · <b style="color:var(--done)">ปิดครบ</b>` : ""}
+        </div>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+        ${yCards}
+      </div>
+    </div>`;
+  }).filter(Boolean).join("");
+
+  const yearBarHtml = yearsList.length ? `<div class="card p-3 mb-3 flex flex-wrap items-center justify-between gap-2">
+    <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="เลือกช่วงปีข้อมูล">
+      <span class="text-xs font-bold mr-1" style="color:var(--ink-soft)">ช่วงปีข้อมูล:</span>
+      <button type="button" class="chipbtn text-xs py-1.5 px-3" data-act="selyear" data-y="ALL" aria-pressed="${selectedYear === "ALL"}">ทุกปี (${yearsList.length})</button>
+      ${yearsList.map(yr => `<button type="button" class="chipbtn text-xs py-1.5 px-3" data-act="selyear" data-y="${yr}" aria-pressed="${selectedYear === yr}">${esc(fmtYearBE(yr))}</button>`).join("")}
+    </div>
+    <span class="text-xs" style="color:var(--muted)">แสดงการ์ดเดือนละ 3 ช่องต่อแถว · คลิกการ์ดเดือนเพื่อขยายดูรายละเอียด</span>
+  </div>` : "";
+
   const masterPtsForZone = (() => {
     const sel = fz ? ZONE_MASTER.filter(z => z.id === fz) : ZONE_MASTER;
     const out = [];
@@ -2164,7 +2321,7 @@ function vDay() {
   })();
   const as = masterPtsForZone;
   const cs = [...new Set(recs.map(r => r.category).filter(Boolean))].sort();
-  return `<div class="card p-3.5 grid grid-cols-2 sm:grid-cols-6 gap-2.5 mb-4">
+  return `<div class="card p-3.5 grid grid-cols-2 sm:grid-cols-6 gap-2.5 mb-3">
     <input type="search" id="q" class="inp col-span-2" placeholder="ค้นหาเลขที่ใบงาน / Zone / จุดตรวจ / รายละเอียด" value="${esc(q)}">
     <select id="fst" class="inp" aria-label="สถานะ"><option value="">ทุกสถานะ</option>${STATUS.map(s => `<option ${s === fst ? "selected" : ""}>${s}</option>`).join("")}</select>
     <select id="fz" class="inp" aria-label="ตัวกรองโซน (Zone)"><option value="">ทุกโซน (Zone1–Zone13)</option>${ZONE_MASTER.map(z => `<option value="${esc(z.id)}" ${z.id === fz ? "selected" : ""}>${esc(z.id)} · ${esc(z.desc)}</option>`).join("")}</select>
@@ -2172,7 +2329,8 @@ function vDay() {
     <select id="fc" class="inp" aria-label="ค้นหาตามหมวดหมู่"><option value="">ทุกหมวดหมู่</option>${cs.map(c => `<option ${c === fc ? "selected" : ""}>${esc(c)}</option>`).join("")}</select>
     <label class="flex items-center gap-2 text-xs sm:text-sm col-span-2 sm:col-span-6 pt-1" style="color:var(--ink-soft)"><input type="checkbox" id="showOk" ${showOk ? "checked" : ""}> แสดงรายการจุดตรวจที่ปกติ / ไม่พบสิ่งผิดปกติ</label>
   </div>
-  <div class="space-y-3">${html || `<div class="card p-6 text-center text-sm" style="color:var(--muted)">${recs.length ? "ไม่พบรายการตามเงื่อนไขที่กรอง" : !synced ? "กำลังโหลดข้อมูลจากฐานข้อมูล…" : "ยังไม่มีรายการบันทึกผลตรวจเวร — กรุณานำเข้าไฟล์ Excel ด้านบนเพื่อเริ่มต้น"}</div>`}</div>`;
+  ${yearBarHtml}
+  <div class="space-y-4">${yearSectionsHtml || `<div class="card p-6 text-center text-sm" style="color:var(--muted)">${recs.length ? "ไม่พบรายการตามเงื่อนไขที่กรอง" : !synced ? "กำลังโหลดข้อมูลจากฐานข้อมูล…" : "ยังไม่มีรายการบันทึกผลตรวจเวร — กรุณานำเข้าไฟล์ Excel ด้านบนเพื่อเริ่มต้น"}</div>`}</div>`;
 }
 
 const zone = (dz, arr, title, color) => {
@@ -2562,6 +2720,9 @@ V.addEventListener("click", async e => {
     else { openZones.clear(); openZones.add(z); zDetailFilter = "all"; }
   }
   else if (a === "zdfilter") { zDetailFilter = b.dataset.f || "all"; }
+  else if (a === "selyear") { selectedYear = b.dataset.y || "ALL"; }
+  else if (a === "monthtoggle") { const ym = b.dataset.ym; openMonths.has(ym) ? openMonths.delete(ym) : openMonths.add(ym); }
+  else if (a === "selmdate") { openMonths.add(b.dataset.ym); activeMonthDate.set(b.dataset.ym, b.dataset.d); }
   else if (a === "typemode") { typeMode = b.dataset.m; }
   else if (a === "daydel") {
     const d = b.dataset.d, list = recs.filter(x => x.date === d), nab = list.filter(x => x.result === "ab").length;
@@ -2573,7 +2734,7 @@ V.addEventListener("click", async e => {
   else if (a === "datesave") {
     const d = b.dataset.d, nv = $("#dateIn").value;
     if (!nv) return toast("กรุณาเลือกวันที่");
-    if (nv !== d) { recs.forEach(x => { if (x.date === d) x.date = nv; }); if (openDays.delete(d)) openDays.add(nv); toast(`เปลี่ยนวันที่เป็น ${fmtD(nv)} แล้ว (เลขที่ใบงานคงเดิม)`); }
+    if (nv !== d) { recs.forEach(x => { if (x.date === d) x.date = nv; }); if (openDays.delete(d)) openDays.add(nv); openMonths.add(nv.slice(0, 7)); activeMonthDate.set(nv.slice(0, 7), nv); toast(`เปลี่ยนวันที่เป็น ${fmtD(nv)} แล้ว (เลขที่ใบงานคงเดิม)`); }
     editDate = null;
   }
   else if (a === "pt") { const k = b.dataset.k; openPts.has(k) ? openPts.delete(k) : openPts.add(k); }
@@ -2584,7 +2745,12 @@ V.addEventListener("click", async e => {
   else if (a === "tpage") { tPage = Math.max(1, Number(b.dataset.p) || 1); }
   else if (a === "expmenu") { expMenu = !expMenu; render(); return; }
   else if (a === "dexp") { const k = b.dataset.k; expMenu = false; render(); setTimeout(() => doExport(k), 0); return; }
-  else if (a === "gotoday") { document.querySelector(`[data-dayhdr="${b.dataset.d}"]`)?.scrollIntoView({behavior:"smooth", block:"start"}); return; }
+  else if (a === "gotoday") {
+    const d = b.dataset.d, ym = d.slice(0, 7);
+    openMonths.add(ym); activeMonthDate.set(ym, d); render();
+    setTimeout(() => document.querySelector(`[data-dayhdr="${d}"]`)?.scrollIntoView({behavior:"smooth", block:"start"}), 60);
+    return;
+  }
   else if (a === "statnav") { const ks = statKeys(), i = ks.indexOf(statKey && statKey !== "ALL" ? statKey : ks[0]), j = i - (+b.dataset.dir); if (j >= 0 && j < ks.length) statKey = ks[j]; }
   else if (a === "openmodal") { openTicketModal(b.dataset.id); return; }
   else if (a === "gotoissue") { view = "day"; openDays.add(b.dataset.d); openCards.add(b.dataset.id); animNext = true; setTimeout(() => document.querySelector(`article[data-id="${b.dataset.id}"]`)?.scrollIntoView({block:"center"}), 80); }
@@ -2846,8 +3012,23 @@ $("#jumpBtn").onclick = () => {
 };
 $("#jumpMenu").onclick = e => {
   const b = e.target.closest("[data-d]"); if (!b) return;
-  $("#jumpMenu").hidden = true; const d = b.dataset.d; openDays.add(d); render();
-  setTimeout(() => document.querySelector(`[data-dayhdr="${d}"]`)?.scrollIntoView({behavior:"smooth", block:"start"}), 60);
+  $("#jumpMenu").hidden = true;
+  const d = b.dataset.d, ym = d.slice(0, 7), yr = d.slice(0, 4);
+  if (selectedYear !== "ALL" && /^\d{4}$/.test(yr) && selectedYear !== yr) {
+    selectedYear = yr;
+  }
+  openMonths.add(ym);
+  activeMonthDate.set(ym, d);
+  render();
+  requestAnimationFrame(() => {
+    setTimeout(() => {
+      const target = document.querySelector(`[data-dayhdr="${CSS.escape(d)}"]`) || document.querySelector(`[data-monthhdr="${CSS.escape(ym)}"]`);
+      if (target) {
+        const y = target.getBoundingClientRect().top + scrollY - 72;
+        scrollTo({top: Math.max(0, y), behavior: "smooth"});
+      }
+    }, 80);
+  });
 };
 
 /* ===== Lightbox ===== */
@@ -3075,19 +3256,17 @@ function renderTicketModal() {
     const t = e.target, f = t.dataset.f;
     if (t.dataset.addfile) { addPhotos(t.dataset.addfile, t.files); t.value = ""; return; }
     if (!f) return;
-    const r = recs.find(x => x.id === t.closest("article")?.dataset.id);
+    const r = recs.find(x => x.id === t.closest("article")?.dataset.id), s = r && t.dataset.sid && r.subs.find(x => x.id === t.dataset.sid);
     if (!r) return;
-    const s = t.dataset.sid && r.subs.find(x => x.id === t.dataset.sid);
     if (f === "zone") { r.zone = t.value; dirtyIds.add(r.id); save(); return renderTicketModal(); }
     if (f === "category" || f === "worker" || f === "due" || f === "dept") r[f] = t.value;
     else if (f === "note") r.note = t.value;
-    else if (f === "substatus") { setStatus(s, t.value); if (t.value === CLOSED) flashId = r.id; save(); return renderTicketModal(); }
+    else if (f === "substatus") { setStatus(s, t.value); if (t.value === CLOSED) flashId = r.id; openCards.add(r.id); save(); return renderTicketModal(); }
     save();
-    if (f === "due") renderTicketModal();
+    if (f === "due" || f === "zone") renderTicketModal();
   });
   M.addEventListener("input", e => {
-    const t = e.target, f = t.dataset.f;
-    if (!["detail","onsite","note","subtext","subnote"].includes(f)) return;
+    const t = e.target, f = t.dataset.f; if (!["detail","onsite","note","subtext","subnote"].includes(f)) return;
     if (f === "subtext" || f === "subnote") { const d = drafts.get(t.dataset.sid); if (d) d[f === "subtext" ? "text" : "note"] = t.value; return; }
     const r = recs.find(x => x.id === t.closest("article")?.dataset.id); if (!r) return;
     r[f] = t.value; dirtyIds.add(r.id); saveSoon();
@@ -3101,9 +3280,20 @@ function renderTicketModal() {
     const tx = (cd.getData("text/plain") || "").trim(); if (z && !/^(INPUT|TEXTAREA)$/.test(e.target.tagName) && /^https?:\/\/\S+$/i.test(tx)) { e.preventDefault(); addUrls(dz, tx); }
   });
   M.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.dataset?.url) { e.preventDefault(); addUrls(e.target.closest("[data-drop]").dataset.drop, e.target.value); } });
+  ["dragenter","dragover"].forEach(ev => M.addEventListener(ev, e => { const z = e.target.closest?.("[data-drop]"); if (z) z.classList.add("dz-over"); }));
+  M.addEventListener("dragleave", e => { const z = e.target.closest?.("[data-drop]"); if (z && !z.contains(e.relatedTarget)) z.classList.remove("dz-over"); });
+  M.addEventListener("drop", e => {
+    const z = e.target.closest?.("[data-drop]"); if (!z) return;
+    z.classList.remove("dz-over");
+    const dt = e.dataTransfer, fs = [...(dt.files || [])].filter(f => f.type.startsWith("image/"));
+    if (fs.length) return addPhotos(z.dataset.drop, fs);
+    const u = (dt.getData("text/uri-list") || dt.getData("text/plain") || "").trim().split("\n")[0];
+    if (/^https?:\/\//i.test(u)) addUrls(z.dataset.drop, u); else toast("ไม่พบไฟล์รูปภาพที่ลากมา");
+  });
 })();
 
-render(); startSync();
+startSync();
+render();
 </script>
 </body>
 </html>
