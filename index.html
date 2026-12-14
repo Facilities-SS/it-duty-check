@@ -282,15 +282,57 @@
   .chips { display: flex; flex-wrap: wrap; gap: .35rem; }
   .chip {
     display: inline-flex;
-    align-items: center;
+    align-items: flex-start;
+    flex-wrap: wrap;
     gap: .3rem;
-    padding: .18rem .55rem;
-    border-radius: 3px;
-    font-size: .76rem;
+    padding: .24rem .6rem;
+    border-radius: 6px;
+    font-size: .78rem;
     font-weight: 500;
+    line-height: 1.45;
+    max-width: 100%;
+    white-space: normal;
+    word-break: break-word;
     background: var(--field);
     color: var(--ink-soft);
     border: 1px solid var(--line);
+  }
+  .chip-problem {
+    width: 100%;
+    align-items: flex-start;
+    flex-wrap: nowrap;
+    padding: .35rem .65rem;
+  }
+  .chip-problem-lbl {
+    color: var(--muted);
+    white-space: nowrap;
+    flex-shrink: 0;
+    padding-top: .18rem;
+  }
+  .chip-problem-inp {
+    flex: 1;
+    min-width: 0;
+    width: 100%;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    padding: .12rem .35rem;
+    font: inherit;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1.45;
+    resize: none;
+    overflow: hidden;
+  }
+  .chip-problem-inp:hover {
+    background: rgba(255, 255, 255, 0.45);
+    border-color: var(--line);
+  }
+  .chip-problem-inp:focus {
+    outline: none;
+    background: var(--btn-surface-hover);
+    border-color: var(--brand);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--brand) 20%, transparent);
   }
   .c-blue { border-left: 3px solid var(--brand); }
   .c-lav { border-left: 3px solid var(--prog); }
@@ -1762,17 +1804,9 @@ function save() {
     base.set(r.id, {doc:full, sig:sg});
   }
   [...base.keys()].filter(id => !ids.has(id)).forEach(id => { ops.push({id, del:true}); base.delete(id); });
-  const savedSigs = new Map(ops.filter(o => !o.del).map(o => [o.id, sigOf(recs.find(r => r.id === o.id) || {})]));
-  const delIds = ops.filter(o => o.del).map(o => o.id);
-  if (ops.length) {
-    commitOps(ops).finally(() => {
-      delIds.forEach(id => dirtyIds.delete(id));
-      savedSigs.forEach((sg, id) => {
-        const cur = recs.find(r => r.id === id);
-        if (!cur || sigOf(cur) === sg) dirtyIds.delete(id);
-      });
-    });
-  } else dirtyIds.clear();
+  const savedIds = ops.map(o => o.id);
+  if (ops.length) commitOps(ops).finally(() => savedIds.forEach(id => dirtyIds.delete(id)));
+  else dirtyIds.clear();
   saveSettings();
   return true;
 }
@@ -2157,6 +2191,7 @@ function render() {
     const restored = scope?.querySelector(selQ);
     if (restored) { restored.focus(); try { restored.setSelectionRange(actSel[0], actSel[1]); } catch {} }
   }
+  requestAnimationFrame(() => autoGrowTypeInputs());
   if (flashId) setTimeout(() => { flashId = null; }, 1200);
   fabUpdate();
 }
@@ -2419,7 +2454,7 @@ function card(x) {
       <span class="flex flex-wrap items-center gap-1.5"><button class="btn2 text-xs" style="min-height:1.9rem;padding:.15rem .55rem" data-act="gotoday" data-d="${x.date}" title="เลื่อนกลับไปหัวข้อวันที่นี้">⤴ ${fmtD(x.date)}</button>${done ? `<button class="btn2 text-xs" style="min-height:1.9rem;padding:.15rem .55rem" data-act="cardtoggle" data-id="${x.id}" aria-expanded="true">▴ ย่อรายการ</button>` : ""}${late(x) ? `<span class="pill" style="background:var(--bad)">เกินกำหนด</span>` : ""}${statusPill(st)}</span></div>
     <div class="tk-body">
       <div><h3 class="font-bold text-base mb-2" style="color:var(--ink)">${esc(ac || zc || "ไม่ระบุพื้นที่")}</h3>
-        <div class="chips">${chip("c-blue", "พื้นที่", zoneTitleOf(zc))}${x.entryType && x.entryType !== "ตรวจพื้นที่" ? chip("c-pink", "ประเภท", x.entryType) : ""}<span class="chip c-pink" style="display:inline-flex;align-items:center;gap:.35rem;padding:.15rem .45rem"><span style="color:var(--muted)">ปัญหา:</span><input type="text" class="inp" data-f="type" value="${esc(x.type && x.type !== "-" ? x.type : "")}" placeholder="ระบุปัญหา" aria-label="ปัญหา" style="min-height:1.55rem;height:1.55rem;padding:.1rem .45rem;font-size:.76rem;font-weight:700;width:auto;min-width:9rem;max-width:18rem;border-radius:6px"></span>${chip("c-lav", "ผู้ตรวจ", x.inspector || "-")}${x.duty && x.duty !== x.inspector ? chip("c-lav", "ผู้ปฏิบัติงาน", x.duty) : ""}${x.worker ? chip("c-blue", "ผู้รับผิดชอบ", x.worker) : ""}${x.pdf ? chip("c-gray", "หน้า PDF", x.pdf) : ""}${x.stamp ? chip("c-gray", "บันทึก", x.stamp) : ""}</div></div>
+        <div class="chips">${chip("c-blue", "พื้นที่", zoneTitleOf(zc))}${x.entryType && x.entryType !== "ตรวจพื้นที่" ? chip("c-pink", "ประเภท", x.entryType) : ""}<div class="chip c-pink chip-problem"><span class="chip-problem-lbl">ปัญหา:</span><textarea class="chip-problem-inp" rows="1" data-f="type" placeholder="ระบุรายละเอียดปัญหา…" aria-label="ปัญหา">${esc(x.type && x.type !== "-" ? x.type : "")}</textarea></div>${chip("c-lav", "ผู้ตรวจ", x.inspector || "-")}${x.duty && x.duty !== x.inspector ? chip("c-lav", "ผู้ปฏิบัติงาน", x.duty) : ""}${x.worker ? chip("c-blue", "ผู้รับผิดชอบ", x.worker) : ""}${x.pdf ? chip("c-gray", "หน้า PDF", x.pdf) : ""}${x.stamp ? chip("c-gray", "บันทึก", x.stamp) : ""}</div></div>
       ${subs.length ? "" : `<section class="sec sec-blue"><div class="sec-t">รายละเอียดสิ่งที่พบ <small>แก้ไขได้ · บันทึกอัตโนมัติ</small></div><textarea class="inp" rows="3" data-f="detail" aria-label="รายละเอียดที่พบ">${esc(x.detail)}</textarea></section>`}
       ${zone(`${x.id}||photos`, x.photos, "ภาพถ่ายหลักฐานก่อนแก้ไข (Before)", "var(--wait)", false)}
       ${x.orig ? `<p class="text-xs" style="color:var(--muted)">รูปประกอบจากต้นฉบับ: ${/^https?:\/\/\S+$/.test(x.orig) ? `<a class="underline" style="color:var(--brand)" href="${esc(x.orig)}" target="_blank" rel="noopener">${esc(x.orig)}</a>` : esc(x.orig)}</p>` : ""}
@@ -2911,8 +2946,15 @@ V.addEventListener("drop", e => {
   const u = (dt.getData("text/uri-list") || dt.getData("text/plain") || "").trim().split("\n")[0];
   if (/^https?:\/\//i.test(u)) addUrls(z.dataset.drop, u); else toast("ไม่พบไฟล์รูปภาพที่ลากมา");
 });
+function autoGrowTypeInputs(root = document) {
+  root.querySelectorAll("textarea.chip-problem-inp").forEach(el => {
+    el.style.height = "auto";
+    el.style.height = el.scrollHeight + "px";
+  });
+}
 V.addEventListener("input", e => {
   const t = e.target, f = t.dataset.f; if (!["type","detail","onsite","note","subtext","subnote"].includes(f)) return;
+  if (f === "type") { t.style.height = "auto"; t.style.height = t.scrollHeight + "px"; }
   if (f === "subtext" || f === "subnote") { const d = drafts.get(t.dataset.sid); if (d) d[f === "subtext" ? "text" : "note"] = t.value; return; }
   const r = recs.find(x => x.id === t.closest("article")?.dataset.id); if (!r) return;
   r[f] = t.value; dirtyIds.add(r.id); saveSoon();
@@ -3236,7 +3278,7 @@ function renderTicketModal() {
   const badge = $("#tmTicketNo");
   if (badge) badge.textContent = r.ticket || "";
   const body = $("#ticketModalBody");
-  if (body) body.innerHTML = card(r);
+  if (body) { body.innerHTML = card(r); requestAnimationFrame(() => autoGrowTypeInputs(body)); }
 }
 
 (function wireModalEvents() {
@@ -3310,6 +3352,7 @@ function renderTicketModal() {
   });
   M.addEventListener("input", e => {
     const t = e.target, f = t.dataset.f; if (!["type","detail","onsite","note","subtext","subnote"].includes(f)) return;
+    if (f === "type") { t.style.height = "auto"; t.style.height = t.scrollHeight + "px"; }
     if (f === "subtext" || f === "subnote") { const d = drafts.get(t.dataset.sid); if (d) d[f === "subtext" ? "text" : "note"] = t.value; return; }
     const r = recs.find(x => x.id === t.closest("article")?.dataset.id); if (!r) return;
     r[f] = t.value; dirtyIds.add(r.id); saveSoon();
