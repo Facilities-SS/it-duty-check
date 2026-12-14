@@ -1762,9 +1762,17 @@ function save() {
     base.set(r.id, {doc:full, sig:sg});
   }
   [...base.keys()].filter(id => !ids.has(id)).forEach(id => { ops.push({id, del:true}); base.delete(id); });
-  const savedIds = ops.map(o => o.id);
-  if (ops.length) commitOps(ops).finally(() => savedIds.forEach(id => dirtyIds.delete(id)));
-  else dirtyIds.clear();
+  const savedSigs = new Map(ops.filter(o => !o.del).map(o => [o.id, sigOf(recs.find(r => r.id === o.id) || {})]));
+  const delIds = ops.filter(o => o.del).map(o => o.id);
+  if (ops.length) {
+    commitOps(ops).finally(() => {
+      delIds.forEach(id => dirtyIds.delete(id));
+      savedSigs.forEach((sg, id) => {
+        const cur = recs.find(r => r.id === id);
+        if (!cur || sigOf(cur) === sg) dirtyIds.delete(id);
+      });
+    });
+  } else dirtyIds.clear();
   saveSettings();
   return true;
 }
@@ -2412,6 +2420,7 @@ function card(x) {
     <div class="tk-body">
       <div><h3 class="font-bold text-base mb-2" style="color:var(--ink)">${esc(ac || zc || "ไม่ระบุพื้นที่")}</h3>
         <div class="chips">${chip("c-blue", "พื้นที่", zoneTitleOf(zc))}${x.entryType && x.entryType !== "ตรวจพื้นที่" ? chip("c-pink", "ประเภท", x.entryType) : ""}${chip("c-pink", "ปัญหา", x.type && x.type !== "-" ? x.type : "")}${chip("c-lav", "ผู้ตรวจ", x.inspector || "-")}${x.duty && x.duty !== x.inspector ? chip("c-lav", "ผู้ปฏิบัติงาน", x.duty) : ""}${x.worker ? chip("c-blue", "ผู้รับผิดชอบ", x.worker) : ""}${x.pdf ? chip("c-gray", "หน้า PDF", x.pdf) : ""}${x.stamp ? chip("c-gray", "บันทึก", x.stamp) : ""}</div></div>
+      <section class="sec sec-pink"><div class="sec-t">ปัญหา / ประเภทปัญหา <small>แก้ไขได้ · บันทึกอัตโนมัติ</small></div><textarea class="inp" rows="2" data-f="type" placeholder="ระบุปัญหา / ประเภทปัญหาที่พบ" aria-label="ปัญหา">${esc(x.type && x.type !== "-" ? x.type : "")}</textarea></section>
       ${subs.length ? "" : `<section class="sec sec-blue"><div class="sec-t">รายละเอียดสิ่งที่พบ <small>แก้ไขได้ · บันทึกอัตโนมัติ</small></div><textarea class="inp" rows="3" data-f="detail" aria-label="รายละเอียดที่พบ">${esc(x.detail)}</textarea></section>`}
       ${zone(`${x.id}||photos`, x.photos, "ภาพถ่ายหลักฐานก่อนแก้ไข (Before)", "var(--wait)", false)}
       ${x.orig ? `<p class="text-xs" style="color:var(--muted)">รูปประกอบจากต้นฉบับ: ${/^https?:\/\/\S+$/.test(x.orig) ? `<a class="underline" style="color:var(--brand)" href="${esc(x.orig)}" target="_blank" rel="noopener">${esc(x.orig)}</a>` : esc(x.orig)}</p>` : ""}
@@ -2904,7 +2913,7 @@ V.addEventListener("drop", e => {
   if (/^https?:\/\//i.test(u)) addUrls(z.dataset.drop, u); else toast("ไม่พบไฟล์รูปภาพที่ลากมา");
 });
 V.addEventListener("input", e => {
-  const t = e.target, f = t.dataset.f; if (!["detail","onsite","note","subtext","subnote"].includes(f)) return;
+  const t = e.target, f = t.dataset.f; if (!["type","detail","onsite","note","subtext","subnote"].includes(f)) return;
   if (f === "subtext" || f === "subnote") { const d = drafts.get(t.dataset.sid); if (d) d[f === "subtext" ? "text" : "note"] = t.value; return; }
   const r = recs.find(x => x.id === t.closest("article")?.dataset.id); if (!r) return;
   r[f] = t.value; dirtyIds.add(r.id); saveSoon();
@@ -3301,7 +3310,7 @@ function renderTicketModal() {
     if (f === "due" || f === "zone") renderTicketModal();
   });
   M.addEventListener("input", e => {
-    const t = e.target, f = t.dataset.f; if (!["detail","onsite","note","subtext","subnote"].includes(f)) return;
+    const t = e.target, f = t.dataset.f; if (!["type","detail","onsite","note","subtext","subnote"].includes(f)) return;
     if (f === "subtext" || f === "subnote") { const d = drafts.get(t.dataset.sid); if (d) d[f === "subtext" ? "text" : "note"] = t.value; return; }
     const r = recs.find(x => x.id === t.closest("article")?.dataset.id); if (!r) return;
     r[f] = t.value; dirtyIds.add(r.id); saveSoon();
