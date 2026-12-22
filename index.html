@@ -1858,6 +1858,33 @@ const effStatus = r => {
 };
 const closedAtOf = r => r.subs.length ? (effStatus(r) === CLOSED ? Math.max(...r.subs.map(s => s.closedAt || 0)) : null) : r.closedAt;
 const setStatus = (o, st) => { o.status = st; o.closedAt = st === CLOSED ? Date.now() : null; };
+function splitProblemTypeAndDetail(rawType, rawDetail) {
+  const tStr = String(rawType ?? "").trim();
+  const dStr = String(rawDetail ?? "").trim();
+  const source = tStr && (!dStr || dStr === "-" || dStr === "ไม่ระบุรายละเอียด") ? tStr : "";
+
+  if (source) {
+    const lines = parseSubs(source);
+    const hasDash = lines.some(l => /\s*[—–-]\s+/.test(l));
+    if (lines.length >= 2 || hasDash) {
+      const catsFound = [];
+      lines.forEach(l => {
+        const m = l.match(/^([^—–-]+?)\s*[—–-]\s+/);
+        const c = m ? m[1].trim() : l.trim();
+        if (c && !catsFound.includes(c)) catsFound.push(c);
+      });
+      return {
+        type: catsFound.join(" , "),
+        detail: source
+      };
+    }
+  }
+
+  return {
+    type: tStr,
+    detail: dStr
+  };
+}
 function parseSubs(t) {
   t = String(t || "").replace(/\r/g, "").trim();
   const num = /^\s*(?:ข้อ\s*)?\d{1,2}\s*[.)\-:]\s*/;
@@ -2001,11 +2028,16 @@ async function importLegacy(buf, wb, lg) {
     const status = normStatus(t(r, "status")), due = toISO(cell(r, "due")), type = clean(t(r, "type")) || "-", duty = clean(t(r, "duty")), worker = clean(t(r, "worker"));
     const rawArea = clean(t(r, "zone")), rawSub = clean(t(r, "area"));
     const zone = canonZone(rawArea, rawSub, "ตรวจพื้นที่");
+    const parsedPD = splitProblemTypeAndDetail(type, detail);
     const rec = {
       id, order, date, entryType:"ตรวจพื้นที่",
       inspector:clean(t(r, "inspector")) || duty || "ไม่ระบุ", duty,
-      zone, area:rawSub || rawArea, type, detail, orig:t(r, "photoB"), onsite:t(r, "onsite"), note:t(r, "measure"),
-      worker, dept:clean(t(r, "dept")), due, pdf:"", stamp:"", result:"ab", category:classify(type + " " + detail),
+      zone, area:rawSub || rawArea,
+      type: parsedPD.type || "-",
+      detail: parsedPD.detail || "ไม่ระบุรายละเอียด",
+      orig:t(r, "photoB"), onsite:t(r, "onsite"), note:t(r, "measure"),
+      worker, dept:clean(t(r, "dept")), due, pdf:"", stamp:"", result:"ab",
+      category:classify(parsedPD.type),
       photos:before, after:aft, afterNote:t(r, "photoA"), status,
       closedAt:status === CLOSED ? new Date((due || date) + "T17:00:00").getTime() : null, subs:[], createdAt:Date.now()
     };
@@ -2091,17 +2123,22 @@ async function importFile(file) {
       const urls = pc.map(c => txt(r[c])).filter(u => /^https?:|^data:image/.test(u)).map(imgUrl);
       const emb = (imgs[i + r0] || []).sort((a, b) => a.col - b.col).map(x => x.url);
       const stt = col.fstatus >= 0 ? normStatus(g("fstatus")) : WAIT;
+      const rawTypeVal = clean(g("type")) || (isOff ? entryType : "-");
+      const rawDetailVal = detail;
+      const parsedPD = res === "ab"
+        ? splitProblemTypeAndDetail(rawTypeVal, rawDetailVal)
+        : { type: rawTypeVal, detail: rawDetailVal };
       const rec = {
         id, order:Number(g("order")) || (i - h), date, entryType,
         inspector:clean(g("inspector")) || "ไม่ระบุ",
         zone, area,
-        type:clean(g("type")) || (isOff ? entryType : "-"),
-        detail:res === "ab" ? (detail || "ไม่ระบุรายละเอียด") : detail,
+        type: parsedPD.type || (isOff ? entryType : "-"),
+        detail: res === "ab" ? (parsedPD.detail || "ไม่ระบุรายละเอียด") : parsedPD.detail,
         orig:pc.map(c => txt(r[c])).filter(Boolean).join(", "),
         onsite:g("onsite"), note:g("measure"),
         worker:clean(worker), due:toISO(col.due >= 0 ? r[col.due] : ""),
         pdf:g("pdf"), stamp:g("stamp"), result:res,
-        category:res === "ab" ? classify((isOff ? entryType + " " : "") + g("type") + " " + detail) : "",
+        category:res === "ab" ? classify((isOff ? entryType + " " : "") + parsedPD.type) : "",
         photos:[...urls, ...emb], status:stt, closedAt:stt === CLOSED ? Date.now() : null,
         subs:[], after:[], createdAt:Date.now()
       };
